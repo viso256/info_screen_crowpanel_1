@@ -17,6 +17,10 @@ use esp_println as _;
 use esp_radio::ble::controller::BleConnector;
 use trouble_host::prelude::*;
 
+use crate::display::EPDisplay;
+
+mod display;
+
 #[panic_handler]
 fn panic(panic_info: &core::panic::PanicInfo) -> ! {
     error!("{}", panic_info);
@@ -86,6 +90,21 @@ async fn main(spawner: Spawner) -> ! {
 
     // TODO: Spawn some tasks
     let _ = spawner;
+
+    let mut ep_display = EPDisplay::<{ 400 / 8 }, 272>::init(
+        peripherals.SPI2,
+        peripherals.GPIO12,
+        peripherals.GPIO11,
+        peripherals.GPIO47,
+        peripherals.GPIO46,
+        peripherals.GPIO45,
+        peripherals.GPIO48,
+    )
+    .unwrap();
+
+    info!("EPD initialized!");
+
+    ep_display.test().await;
 
     loop {
         info!("Hello world!");
