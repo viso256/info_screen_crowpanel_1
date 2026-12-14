@@ -3,14 +3,16 @@ use embassy_time::{Duration, Timer};
 use esp_hal::{
     Async,
     gpio::{
-        Input, InputConfig, InputPin, Output, OutputConfig, OutputPin,
+        Input, InputConfig, InputPin, Output, OutputConfig, OutputPin, Pull,
         interconnect::PeripheralOutput,
     },
     spi::master as spi,
+    time::Rate,
 };
 
 pub struct EPDisplay<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> {
     spi: spi::Spi<'a, Async>,
+    epd_power_pin: Output<'a>,
     res_pin: Output<'a>,
     dc_pin: Output<'a>,
     cs_pin: Output<'a>,
@@ -26,10 +28,11 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         0..GATE_BITS
     }
 
-    pub fn init<'p, Spi, Sclk, Mosi, Res, Dc, Cs, Busy>(
+    pub fn init<'p, Spi, Sclk, Mosi, Power, Res, Dc, Cs, Busy>(
         spi: Spi,
         sclk: Sclk,
         mosi: Mosi,
+        epd_power_pin: Power,
         res_pin: Res,
         dc_pin: Dc,
         cs_pin: Cs,
@@ -39,22 +42,29 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         Spi: spi::Instance + 'a,
         Sclk: PeripheralOutput<'a>,
         Mosi: PeripheralOutput<'a>,
+        Power: OutputPin + 'a,
         Res: OutputPin + 'a,
         Dc: OutputPin + 'a,
         Cs: OutputPin + 'a,
         Busy: InputPin + 'a,
         'p: 'a,
     {
-        let spi = spi::Spi::new(spi, spi::Config::default())?
+        let spi = spi::Spi::new(
+            spi,
+            spi::Config::default()
+                .with_frequency(Rate::from_mhz(1))
+                .with_mode(esp_hal::spi::Mode::_0),
+        )?
             .into_async()
             .with_sck(sclk)
             .with_mosi(mosi);
         Ok(Self {
             spi,
+            epd_power_pin: Output::new(epd_power_pin, esp_hal::gpio::Level::High, OutputConfig::default()),
             res_pin: Output::new(res_pin, esp_hal::gpio::Level::Low, OutputConfig::default()),
             dc_pin: Output::new(dc_pin, esp_hal::gpio::Level::Low, OutputConfig::default()),
             cs_pin: Output::new(cs_pin, esp_hal::gpio::Level::High, OutputConfig::default()),
-            busy_pin: Input::new(busy_pin, InputConfig::default()),
+            busy_pin: Input::new(busy_pin, InputConfig::default().with_pull(Pull::Up)),
         })
     }
 
@@ -244,10 +254,7 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
     }
 
     async fn wait_busy(&mut self) {
-        // self.busy_pin.wait_for_low().await;
-        while self.busy_pin.is_high()  {
-            info!("Waiting busy!");
-        }
+        self.busy_pin.wait_for_low().await;
     }
 
     fn write_reg(&mut self, reg: u8) {

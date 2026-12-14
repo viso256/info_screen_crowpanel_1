@@ -95,6 +95,7 @@ async fn main(spawner: Spawner) -> ! {
         peripherals.SPI2,
         peripherals.GPIO12,
         peripherals.GPIO11,
+        peripherals.GPIO7,
         peripherals.GPIO47,
         peripherals.GPIO46,
         peripherals.GPIO45,
