@@ -14,8 +14,6 @@ pub fn response_to_display_data(
     let mut bio = None;
     let mut pap = None;
 
-    dbg!(&monthly);
-
     'months: for (month_i, calendar) in monthly.into_iter().enumerate() {
         let days = calendar.days.iter().enumerate();
         let days = if calendar.month as u32 + 1 == today.month() {
