@@ -1,3 +1,8 @@
+import "./fonts/Roboto/static/Roboto-Regular.ttf";
+import "./fonts/Roboto/static/Roboto-Medium.ttf";
+import "./fonts/Roboto/static/Roboto-Bold.ttf";
+import "./fonts/Roboto/static/Roboto-Italic.ttf";
+
 component Holiday inherits Rectangle {
     in property <{ name: string, date: string }> holiday;
 
@@ -176,6 +181,12 @@ export component InfoDisplay inherits Window {
         { date: "25. 12.", name: "božič" },
         { date: "25. 12.", name: "božič" }
     ];
+
+    Text {
+        visible: false;
+        text: "čšžČŠŽ";
+        font-family: "Roboto";
+    }
 
     Rectangle {
         x: 4px;
