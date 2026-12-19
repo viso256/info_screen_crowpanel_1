@@ -1,34 +1,63 @@
-use chrono::{Datelike, Timelike, Weekday};
+use chrono::{Datelike, NaiveDateTime, Timelike, Weekday};
 use core::alloc;
-use slint::platform::{
-    self,
-    software_renderer::{LineBufferProvider, RepaintBufferType, Rgb565Pixel},
-};
-use slint::{ComponentHandle as _, PhysicalSize};
+use slint::{ComponentHandle as _, PhysicalSize, SharedString};
 use slint::{
     ModelRc, PlatformError,
     platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow},
+};
+use slint::{
+    VecModel,
+    platform::{
+        self,
+        software_renderer::{LineBufferProvider, RepaintBufferType, Rgb565Pixel},
+    },
 };
 use std::rc::Rc;
 
 use crate::{BusArrival, DateTime, Holiday, InfoDisplay, OdpItem, requests};
 
+#[derive(Debug, Default)]
+pub struct UpdateBoundingBox {
+    pub origin: (usize, usize),
+    pub size: (usize, usize),
+}
+
 pub trait RequestHandler {
     fn handle_request(&self, url: &str) -> Option<String>;
 }
 
-#[derive(Debug, Default)]
-pub struct InfoData {
-    pub bus_text: String,
-    pub bus_arrivals: Vec<BusArrival>,
-    pub odp_items: Vec<OdpItem>,
-    pub datetime: DateTime,
-    pub holidays: Vec<Holiday>,
+#[derive(Debug, Clone, Copy)]
+pub struct UpdateTime {
+    datetime: chrono::NaiveDateTime,
+}
+
+impl<T> From<T> for UpdateTime
+where
+    T: Into<NaiveDateTime>,
+{
+    fn from(value: T) -> Self {
+        Self {
+            datetime: value.into(),
+        }
+    }
+}
+
+impl UpdateTime {
+    fn should_update_bus(&self, now: &Self) -> bool {
+        now.datetime.minute() != self.datetime.minute()
+    }
+    fn should_update_odp(&self, now: &Self) -> bool {
+        now.datetime.day() != self.datetime.day()
+    }
+    fn should_update_holidays(&self, now: &Self) -> bool {
+        now.datetime.day() != self.datetime.day()
+    }
 }
 
 pub struct InfoScreen {
     software_window: Rc<MinimalSoftwareWindow>,
     main_window: InfoDisplay,
+    last_update: Option<UpdateTime>,
 }
 
 struct InfoScreenPlatform {
@@ -67,8 +96,8 @@ impl Platform for InfoScreenPlatform {
 impl InfoScreen {
     pub const WIDTH: usize = 792;
     pub const HEIGHT: usize = 272;
-    pub fn new(data: Option<InfoData>) -> Result<Self, PlatformError> {
-        let software_window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    pub fn new(last_update: Option<UpdateTime>) -> Result<Self, PlatformError> {
+        let software_window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
         software_window.set_size(PhysicalSize::new(Self::WIDTH as u32, Self::HEIGHT as u32));
 
         platform::set_platform(Box::new(InfoScreenPlatform {
@@ -76,42 +105,83 @@ impl InfoScreen {
         }))
         .map_err(|error| PlatformError::from(error.to_string()))?;
 
-        let data = data.unwrap_or_default();
-
         let main_window = InfoDisplay::new()?;
 
         Ok(Self {
             software_window,
             main_window,
+            last_update,
         })
     }
 
     pub fn update(
-        &self,
+        &mut self,
         framebuffer: &mut [bool; Self::WIDTH * Self::HEIGHT],
-        //request_handler: impl RequestHandler,
+        request_handler: &impl RequestHandler,
         now: chrono::DateTime<chrono::Local>,
+    ) -> Option<UpdateBoundingBox> {
+        let main_window = &mut self.main_window;
+
+        Self::update_time(main_window, &now);
+
+        let now_time: UpdateTime = now.naive_local().into();
+
+        if let Some(update_time) = self.last_update {
+            if update_time.should_update_bus(&now_time) {
+                Self::update_bus(main_window, request_handler, &now);
+            }
+            if update_time.should_update_holidays(&now_time) {
+                Self::update_holidays(main_window, request_handler, &now);
+            }
+            if update_time.should_update_odp(&now_time) {
+                Self::update_odp(main_window, request_handler, &now);
+            }
+        } else {
+            Self::update_bus(main_window, request_handler, &now);
+            Self::update_odp(main_window, request_handler, &now);
+            Self::update_holidays(main_window, request_handler, &now);
+        }
+
+        self.last_update = Some(now_time);
+
+        main_window.window().show().unwrap();
+        platform::update_timers_and_animations();
+
+        let line_buffer = MonochromeLineBuffer {
+            framebuffer,
+            rgb_line: [Rgb565Pixel::default(); Self::WIDTH],
+        };
+        let mut update_bounding_box = None;
+        self.software_window.draw_if_needed(|renderer| {
+            let region = renderer.render_by_line(line_buffer);
+            update_bounding_box = Some(UpdateBoundingBox {
+                origin: (
+                    region.bounding_box_origin().x as usize,
+                    region.bounding_box_origin().y as usize,
+                ),
+                size: (
+                    region.bounding_box_size().width as usize,
+                    region.bounding_box_size().height as usize,
+                ),
+            });
+        });
+        update_bounding_box
+    }
+
+    fn update_bus(
+        window: &mut InfoDisplay,
+        request_handler: &impl RequestHandler,
+        now: &chrono::DateTime<chrono::Local>,
     ) {
-        let main_window = &self.main_window;
-        let day = display_day(now.weekday()).into();
-        let date = now.format("%d. %m. %Y").to_string().into();
-        let time = now.format("%H:%M").to_string().into();
+        let bus_response = request_handler
+            .handle_request(&requests::lpp::generate_request("600011", 6))
+            .unwrap();
 
-        let odp_items: [OdpItem; _] = [OdpItem {
-            active: false,
-            day: "pet 29".into(),
-            name: "EMB".into(),
-        }];
-
-        let bus_response =
-            reqwest::blocking::get(requests::lpp::generate_request("600011", 6)).unwrap();
-
-        let bus_response: requests::lpp::Response = serde_json::from_reader(bus_response)
+        let bus_response: requests::lpp::Response = serde_json::from_str(&bus_response)
             .inspect_err(|e| {
                 dbg!(e);
             })
             .unwrap();
-        main_window.set_odp_items(odp_items.into());
 
         let (bus_text, bus_arrivals) = requests::lpp::response_to_display_data(
             &bus_response,
@@ -121,48 +191,53 @@ impl InfoScreen {
             now.minute() as i32,
         )
         .unwrap();
+        window.set_bus_text(bus_text);
+        window.set_bus_arrivals(ModelRc::new(bus_arrivals));
+    }
 
-        let holidays_response = reqwest::blocking::get(requests::holidays::generate_request(
-            "SI",
-            "SL",
-            now.date_naive(),
-        ))
-        .unwrap();
-
-        let holidays_response: requests::holidays::Response =
-            serde_json::from_reader(holidays_response).unwrap();
-
-        let holidays = requests::holidays::response_to_display_data(&holidays_response).unwrap();
-
-        main_window.set_holidays(holidays);
-
-        main_window.set_bus_text(bus_text);
-        main_window.set_bus_arrivals(bus_arrivals.into());
-
-        let odp_response = reqwest::blocking::get(requests::odp::generate_request(30517)).unwrap();
-
-        let odp_response = odp_response.text().unwrap();
+    fn update_odp(
+        window: &mut InfoDisplay,
+        request_handler: &impl RequestHandler,
+        now: &chrono::DateTime<chrono::Local>,
+    ) {
+        let odp_response = request_handler
+            .handle_request(&requests::odp::generate_request(30517))
+            .unwrap();
 
         let odp_items =
             requests::odp::response_to_display_data(&odp_response, now.date_naive()).unwrap();
 
-        main_window.set_odp_items(odp_items);
+        window.set_odp_items(odp_items);
+    }
+
+    fn update_time(window: &mut InfoDisplay, now: &chrono::DateTime<chrono::Local>) {
+        let day = display_day(now.weekday()).into();
+        let date = now.format("%d. %m. %Y").to_string().into();
+        let time = now.format("%H:%M").to_string().into();
 
         let date_time = DateTime { date, day, time };
 
-        main_window.set_date_time(date_time);
+        window.set_date_time(date_time);
+    }
 
-        main_window.window().show().unwrap();
-        platform::update_timers_and_animations();
+    fn update_holidays(
+        window: &mut InfoDisplay,
+        request_handler: &impl RequestHandler,
+        now: &chrono::DateTime<chrono::Local>,
+    ) {
+        let holidays_response = request_handler
+            .handle_request(&requests::holidays::generate_request(
+                "SI",
+                "SL",
+                now.date_naive(),
+            ))
+            .unwrap();
 
-        let line_buffer = MonochromeLineBuffer {
-            framebuffer,
-            rgb_line: [Rgb565Pixel::default(); Self::WIDTH],
-        };
-        self.software_window.draw_if_needed(|renderer| {
-            renderer.render_by_line(line_buffer);
-            println!("Rendered line buffer");
-        });
+        let holidays_response: requests::holidays::Response =
+            serde_json::from_str(&holidays_response).unwrap();
+
+        let holidays = requests::holidays::response_to_display_data(&holidays_response).unwrap();
+        window.set_holidays(holidays);
     }
 }
 
