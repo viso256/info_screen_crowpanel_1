@@ -1,9 +1,13 @@
+use chrono::{DateTime, Local};
 use minifb::{
     Key::{self, S},
     Window, WindowOptions,
 };
-use std::path::{Path, PathBuf};
-use ui::info_screen::{InfoConfig, RequestHandler};
+use std::{
+    ops::Add,
+    path::{Path, PathBuf},
+};
+use ui::info_screen::{InfoConfig, PhysicalRegion, RequestHandler};
 
 const WIDTH: usize = ui::info_screen::InfoScreen::WIDTH;
 const HEIGHT: usize = ui::info_screen::InfoScreen::HEIGHT;
@@ -43,7 +47,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut info_screen = ui::info_screen::InfoScreen::new(config, None)?;
 
     if let Mode::Screenshot(path) = mode {
-        render_frame(&mut info_screen, &mut bool_buffer, &mut buffer);
+        render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, None);
         save_screenshot(&path, &buffer)?;
         println!("Saved simulator screenshot to {}", path.display());
         return Ok(());
@@ -62,8 +66,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Limit to max ~60 fps update rate
     window.set_target_fps(1);
 
+    let mut now = chrono::Local::now();
+
     while window.is_open() && !window.is_key_down(Key::Escape) {
-        let update_bounding_box = render_frame(&mut info_screen, &mut bool_buffer, &mut buffer);
+        let update_bounding_box =
+            render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, Some(now));
         let mut buffer_with_update = buffer.clone();
         dbg!("Update bounding box: {:?}", &update_bounding_box);
         if let Some(u_box) = update_bounding_box {
@@ -71,14 +78,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .iter_mut()
                 .enumerate()
                 .for_each(|(i, pixel)| {
-                    let x = i % WIDTH;
-                    let y = i / WIDTH;
-                    if x >= u_box.origin.0
-                        && x < u_box.origin.0 + u_box.size.0
-                        && y >= u_box.origin.1
-                        && y < u_box.origin.1 + u_box.size.1
-                    {
-                        *pixel = 0xFF0000; // Highlight updated pixels in red
+                    for u_box in u_box.iter() {
+                        let x = (i % WIDTH) as i32;
+                        let y = (i / WIDTH) as i32;
+                        if x >= u_box.0.x
+                            && x < u_box.0.x + u_box.1.width as i32
+                            && y >= u_box.0.y
+                            && y < u_box.0.y + u_box.1.height as i32
+                        {
+                            *pixel = 0xFF0000; // Highlight updated pixels in red
+                        }
                     }
                 });
         }
@@ -87,6 +96,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window
             .update_with_buffer(&buffer_with_update, WIDTH, HEIGHT)
             .unwrap();
+
+        now += chrono::TimeDelta::seconds(15);
     }
 
     Ok(())
@@ -118,8 +129,13 @@ fn render_frame(
     info_screen: &mut ui::info_screen::InfoScreen,
     monochrome: &mut MonochromeFramebuffer,
     rgb: &mut RgbFramebuffer,
-) -> Option<ui::info_screen::UpdateBoundingBox> {
-    let update_bounding_box = info_screen.update(monochrome, &ReqwestHandler, chrono::Local::now());
+    now: Option<DateTime<Local>>,
+) -> Option<PhysicalRegion> {
+    let update_bounding_box = info_screen.update(
+        monochrome,
+        &ReqwestHandler,
+        now.unwrap_or(chrono::Local::now()),
+    );
     for (pixel, &is_white) in rgb.iter_mut().zip(monochrome.iter()) {
         *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
     }

@@ -1,5 +1,6 @@
 use chrono::{Datelike, NaiveDateTime, Timelike, Weekday};
 use core::alloc;
+pub use slint::platform::software_renderer::PhysicalRegion;
 use slint::{ComponentHandle as _, PhysicalSize, SharedString};
 use slint::{
     ModelRc, PlatformError,
@@ -15,12 +16,6 @@ use slint::{
 use std::rc::Rc;
 
 use crate::{BusArrival, DateTime, Holiday, InfoDisplay, OdpItem, requests};
-
-#[derive(Debug, Default)]
-pub struct UpdateBoundingBox {
-    pub origin: (usize, usize),
-    pub size: (usize, usize),
-}
 
 pub trait RequestHandler {
     fn handle_request(&self, url: &str) -> Option<String>;
@@ -127,7 +122,7 @@ impl InfoScreen {
         framebuffer: &mut [bool; Self::WIDTH * Self::HEIGHT],
         request_handler: &impl RequestHandler,
         now: chrono::DateTime<chrono::Local>,
-    ) -> Option<UpdateBoundingBox> {
+    ) -> Option<PhysicalRegion> {
         let main_window = &mut self.main_window;
 
         Self::update_time(main_window, &now);
@@ -162,16 +157,7 @@ impl InfoScreen {
         let mut update_bounding_box = None;
         self.software_window.draw_if_needed(|renderer| {
             let region = renderer.render_by_line(line_buffer);
-            update_bounding_box = Some(UpdateBoundingBox {
-                origin: (
-                    region.bounding_box_origin().x as usize,
-                    region.bounding_box_origin().y as usize,
-                ),
-                size: (
-                    region.bounding_box_size().width as usize,
-                    region.bounding_box_size().height as usize,
-                ),
-            });
+            update_bounding_box = Some(region);
         });
         update_bounding_box
     }
