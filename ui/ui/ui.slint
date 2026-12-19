@@ -1,0 +1,277 @@
+component Holiday inherits Rectangle {
+    in property <{ name: string, date: string }> holiday;
+
+    x: 0px;
+    width: 200px;
+    height: 22px;
+    border-width: 1px;
+    border-color: black;
+    border-radius: 8px;
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 70px;
+        height: 22px;
+        background: #000000;
+        border-radius: 8px;
+        Text {
+            x: 4px;
+            text: holiday.date;
+            color: #ffffff;
+            font-family: "Roboto";
+            font-size: 20px;
+            font-weight: 500;
+            horizontal-alignment: left;
+        }
+    }
+
+    Text {
+        x: 74px;
+        width: parent.width - self.x;
+        overflow: TextOverflow.elide;
+        text: holiday.name;
+        color: #000000;
+        font-family: "Roboto";
+        font-size: 20px;
+        font-weight: 500;
+        horizontal-alignment: left;
+    }
+}
+
+component BusArrival inherits Rectangle {
+    in property <string> hour;
+    in property <[string]> minutes;
+    in property <int> active: -1;
+
+    width: 180px;
+    height: 28px;
+    background: #000000;
+
+    Text {
+        x: 2px;
+        y: 2px;
+        text: hour;
+        color: #ffffff;
+        font-family: "Roboto";
+        font-size: 24px;
+        font-weight: 700;
+        horizontal-alignment: right;
+    }
+
+    Rectangle {
+        x: 33px;
+        y: 0px;
+        width: 145px;
+        height: 27px;
+        background: #ffffff;
+        HorizontalLayout {
+            x: 2px;
+            alignment: start;
+            for minute[index] in minutes: Text {
+                text: minute + (index < minutes.length - 1 ? ", " : "");
+                color: #000000;
+                font-family: "Roboto";
+                font-size: 24px;
+                font-weight: 400;
+                font-italic: active == index;
+                horizontal-alignment: left;
+            }
+        }
+    }
+}
+
+component Odp inherits Rectangle {
+    in property <string> name;
+    in property <string> day;
+    in property <bool> active: false;
+
+    width: 130px;
+    height: 63px;
+    background: black;
+    border-radius: 10px;
+
+    Text {
+        text: name;
+        color: white;
+        height: 24px;
+        width: 100%;
+        x: 0;
+        y: 0;
+        font-family: "Roboto";
+        font-size: 22px;
+        font-weight: 700;
+        horizontal-alignment: center;
+    }
+
+    Rectangle {
+        x: 2px;
+        y: active ? 22px : 24px;
+        width: 126px;
+        height: active ? 2px : 37px;
+        background: white;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    Text {
+        x: 2px;
+        y: 20px;
+        width: 100%;
+        height: 40px;
+        text: day;
+        color: active ? white : black;
+        font-family: "Roboto";
+        font-size: 36px;
+        font-weight: active ? 400 : 500;
+        horizontal-alignment: center;
+    }
+}
+
+export struct BusArrival { hour: string, minutes: [string], active: int }
+export struct OdpItem { name: string, day: string, active: bool }
+export struct DateTime { time: string, day: string, date: string }
+export struct Holiday { date: string, name: string }
+
+export component InfoDisplay inherits Window {
+    width: 792px;
+    height: 272px;
+    background: white;
+
+    in property <string> bus_text: "BUS: Not. Goriceee";
+    in property <[BusArrival]> bus_arrivals: [
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
+        { hour: "10", minutes: ["15", "35", "44"], active: 1 }
+    ];
+    in property <[OdpItem]> odp_items:      [
+        {
+            name: "PAP",
+            day: "pet 29",
+        },
+        {
+            name: "EMB",
+            day: "pet 29",
+        },
+        {
+            name: "BIO",
+            day: "sob 29",
+            active: true,
+        },
+        {
+            name: "OST",
+            day: "pon 01",
+        }
+    ];
+    in property <DateTime> date_time: { time: "12:30", day: "nedelja", date: "16. 10. 2026" };
+    in property <[Holiday]> holidays: [
+        { date: "25. 12.", name: "božič" },
+        { date: "26. 12.", name: "dan samostojnosti in enotnosti" },
+        { date: "25. 12.", name: "božič" },
+        { date: "25. 12.", name: "božič" },
+        { date: "25. 12.", name: "božič" },
+        { date: "25. 12.", name: "božič" }
+    ];
+
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: 200px;
+        height: 264px;
+        background: #ffffff;
+        Text {
+            y: 0;
+            text: date_time.day + "\n" + date_time.date;
+            color: #000000;
+            font-family: "Roboto";
+            font-size: 20px;
+            font-weight: 500;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            y: 44px;
+            text: date_time.time;
+            color: #000000;
+            font-family: "Roboto";
+            font-size: 72px;
+            font-weight: 500;
+            horizontal-alignment: center;
+        }
+
+        VerticalLayout {
+            y: 120px;
+            width: 200px;
+            height: 144px;
+            spacing: 2px;
+            for holiday in root.holidays: Holiday {
+                holiday: holiday;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 474px;
+        y: 0px;
+        Rectangle {
+            x: 0px;
+            y: 5px;
+            width: 180px;
+            height: 38px;
+            background: #000000;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+
+            Text {
+                x: 8px;
+                y: 4px;
+                text: bus_text;
+                color: #ffffff;
+                font-family: "Roboto";
+                font-size: 24px;
+                font-weight: 700;
+                horizontal-alignment: left;
+                overflow: TextOverflow.elide;
+            }
+        }
+
+        Rectangle {
+            x: 0px;
+            y: 43px;
+            width: 180px;
+            height: 225px;
+            border-width: 1px;
+            border-color: black;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            clip: true;
+
+            VerticalLayout {
+                for arrival in bus_arrivals: BusArrival {
+                    hour: arrival.hour;
+                    minutes: arrival.minutes;
+                    active: arrival.active;
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        width: 130px;
+        x: 658px;
+        height: 100%;
+        padding: 0px;
+        padding-top: 4px;
+        spacing: 4px;
+
+        for item in root.odp_items: Odp {
+            name: item.name;
+            day: item.day;
+            active: item.active;
+        }
+    }
+}

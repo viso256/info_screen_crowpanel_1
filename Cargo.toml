@@ -1,5 +1,3 @@
 [workspace]
 resolver = "3"
-members = [
-    "firmware", "simulator",
-]
+members = ["firmware", "simulator", "ui"]
