@@ -57,7 +57,7 @@ where
     (&s).parse::<i32>().map_err(de::Error::custom)
 }
 
-pub fn generate_request(station_code: &str, route_group_number: i32) -> String {
+pub fn generate_request(station_code: i32, route_group_number: i32) -> String {
     format!(
         "https://data.lpp.si/api/station/timetable?station-code={}&previous-hours=1&next-hours=11&route-group-number={}",
         station_code, route_group_number
