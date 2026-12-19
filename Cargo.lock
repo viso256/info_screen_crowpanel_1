@@ -6986,7 +6986,6 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "moji_odpadki_parser",
- "reqwest",
  "serde",
  "serde_json",
  "slint",
