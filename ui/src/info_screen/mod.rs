@@ -54,9 +54,16 @@ impl UpdateTime {
     }
 }
 
+pub struct InfoConfig {
+    pub bus_station_code: i32,
+    pub bus_route_group_number: i32,
+    pub odp_uprn: u32,
+}
+
 pub struct InfoScreen {
     software_window: Rc<MinimalSoftwareWindow>,
     main_window: InfoDisplay,
+    config: InfoConfig,
     last_update: Option<UpdateTime>,
 }
 
@@ -96,7 +103,7 @@ impl Platform for InfoScreenPlatform {
 impl InfoScreen {
     pub const WIDTH: usize = 792;
     pub const HEIGHT: usize = 272;
-    pub fn new(last_update: Option<UpdateTime>) -> Result<Self, PlatformError> {
+    pub fn new(config: InfoConfig, last_update: Option<UpdateTime>) -> Result<Self, PlatformError> {
         let software_window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
         software_window.set_size(PhysicalSize::new(Self::WIDTH as u32, Self::HEIGHT as u32));
 
@@ -110,6 +117,7 @@ impl InfoScreen {
         Ok(Self {
             software_window,
             main_window,
+            config,
             last_update,
         })
     }
@@ -128,17 +136,17 @@ impl InfoScreen {
 
         if let Some(update_time) = self.last_update {
             if update_time.should_update_bus(&now_time) {
-                Self::update_bus(main_window, request_handler, &now);
+                Self::update_bus(main_window, &self.config, request_handler, &now);
             }
             if update_time.should_update_holidays(&now_time) {
                 Self::update_holidays(main_window, request_handler, &now);
             }
             if update_time.should_update_odp(&now_time) {
-                Self::update_odp(main_window, request_handler, &now);
+                Self::update_odp(main_window, &self.config, request_handler, &now);
             }
         } else {
-            Self::update_bus(main_window, request_handler, &now);
-            Self::update_odp(main_window, request_handler, &now);
+            Self::update_bus(main_window, &self.config, request_handler, &now);
+            Self::update_odp(main_window, &self.config, request_handler, &now);
             Self::update_holidays(main_window, request_handler, &now);
         }
 
@@ -170,11 +178,15 @@ impl InfoScreen {
 
     fn update_bus(
         window: &mut InfoDisplay,
+        config: &InfoConfig,
         request_handler: &impl RequestHandler,
         now: &chrono::DateTime<chrono::Local>,
     ) {
         let bus_response = request_handler
-            .handle_request(&requests::lpp::generate_request("600011", 6))
+            .handle_request(&requests::lpp::generate_request(
+                config.bus_station_code,
+                config.bus_route_group_number,
+            ))
             .unwrap();
 
         let bus_response: requests::lpp::Response = serde_json::from_str(&bus_response)
@@ -197,11 +209,12 @@ impl InfoScreen {
 
     fn update_odp(
         window: &mut InfoDisplay,
+        config: &InfoConfig,
         request_handler: &impl RequestHandler,
         now: &chrono::DateTime<chrono::Local>,
     ) {
         let odp_response = request_handler
-            .handle_request(&requests::odp::generate_request(30517))
+            .handle_request(&requests::odp::generate_request(config.odp_uprn))
             .unwrap();
 
         let odp_items =

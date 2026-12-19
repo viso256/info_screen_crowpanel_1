@@ -3,7 +3,7 @@ use minifb::{
     Window, WindowOptions,
 };
 use std::path::{Path, PathBuf};
-use ui::info_screen::RequestHandler;
+use ui::info_screen::{InfoConfig, RequestHandler};
 
 const WIDTH: usize = ui::info_screen::InfoScreen::WIDTH;
 const HEIGHT: usize = ui::info_screen::InfoScreen::HEIGHT;
@@ -34,7 +34,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut bool_buffer = [false; WIDTH * HEIGHT];
     let mut buffer = [0; WIDTH * HEIGHT];
 
-    let mut info_screen = ui::info_screen::InfoScreen::new(None)?;
+    let config = InfoConfig {
+        bus_station_code: 600011,
+        bus_route_group_number: 6,
+        odp_uprn: 30517,
+    };
+
+    let mut info_screen = ui::info_screen::InfoScreen::new(config, None)?;
 
     if let Mode::Screenshot(path) = mode {
         render_frame(&mut info_screen, &mut bool_buffer, &mut buffer);
