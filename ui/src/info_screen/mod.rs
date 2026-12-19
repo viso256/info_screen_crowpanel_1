@@ -1,3 +1,7 @@
+use ::alloc::borrow::ToOwned as _;
+use ::alloc::boxed::Box;
+use ::alloc::rc::Rc;
+use ::alloc::string::{String, ToString as _};
 use chrono::{Datelike, NaiveDateTime, Timelike, Weekday};
 use core::alloc;
 pub use slint::platform::software_renderer::PhysicalRegion;
@@ -13,7 +17,6 @@ use slint::{
         software_renderer::{LineBufferProvider, RepaintBufferType, Rgb565Pixel},
     },
 };
-use std::rc::Rc;
 
 use crate::{BusArrival, DateTime, Holiday, InfoDisplay, OdpItem, requests};
 
@@ -175,11 +178,7 @@ impl InfoScreen {
             ))
             .unwrap();
 
-        let bus_response: requests::lpp::Response = serde_json::from_str(&bus_response)
-            .inspect_err(|e| {
-                dbg!(e);
-            })
-            .unwrap();
+        let bus_response: requests::lpp::Response = serde_json::from_str(&bus_response).unwrap();
 
         let (bus_text, bus_arrivals) = requests::lpp::response_to_display_data(
             &bus_response,

@@ -1,3 +1,4 @@
+use alloc::{format, string::{String, ToString as _}, vec};
 use chrono::Datelike;
 use moji_odpadki_parser::calendar::{get_url, parse_html};
 use slint::{ModelRc, VecModel};
