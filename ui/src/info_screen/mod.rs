@@ -67,10 +67,11 @@ pub struct InfoScreen {
 
 struct InfoScreenPlatform {
     software_window: Rc<MinimalSoftwareWindow>,
+    clock: fn() -> core::time::Duration,
 }
 
 struct MonochromeLineBuffer<'a> {
-    framebuffer: &'a mut [bool; InfoScreen::WIDTH * InfoScreen::HEIGHT],
+    framebuffer: &'a mut [u8; InfoScreen::FRAMEBUFFER_LEN],
     rgb_line: [Rgb565Pixel; InfoScreen::WIDTH],
 }
 
@@ -85,9 +86,15 @@ impl LineBufferProvider for MonochromeLineBuffer<'_> {
     ) {
         render_fn(&mut self.rgb_line[range.clone()]);
 
-        let line_start = line * InfoScreen::WIDTH;
+        let line_start = line * InfoScreen::FRAMEBUFFER_STRIDE;
         for x in range {
-            self.framebuffer[line_start + x] = rgb565_is_white(self.rgb_line[x]);
+            let byte = &mut self.framebuffer[line_start + x / 8];
+            let mask = 0x80 >> (x % 8);
+            if rgb565_is_white(self.rgb_line[x]) {
+                *byte |= mask;
+            } else {
+                *byte &= !mask;
+            }
         }
     }
 }
@@ -96,17 +103,31 @@ impl Platform for InfoScreenPlatform {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
         Ok(self.software_window.clone())
     }
+
+    fn duration_since_start(&self) -> core::time::Duration {
+        (self.clock)()
+    }
 }
 
 impl InfoScreen {
     pub const WIDTH: usize = 792;
     pub const HEIGHT: usize = 272;
-    pub fn new(config: InfoConfig, last_update: Option<UpdateTime>) -> Result<Self, PlatformError> {
+    /// Bytes per framebuffer row: 1 bit per pixel, MSB first, 1 = white.
+    pub const FRAMEBUFFER_STRIDE: usize = Self::WIDTH.div_ceil(8);
+    pub const FRAMEBUFFER_LEN: usize = Self::FRAMEBUFFER_STRIDE * Self::HEIGHT;
+    /// `clock` returns a monotonic time since program start; Slint needs it for
+    /// timers and animations because this crate is `no_std`.
+    pub fn new(
+        config: InfoConfig,
+        last_update: Option<UpdateTime>,
+        clock: fn() -> core::time::Duration,
+    ) -> Result<Self, PlatformError> {
         let software_window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
         software_window.set_size(PhysicalSize::new(Self::WIDTH as u32, Self::HEIGHT as u32));
 
         platform::set_platform(Box::new(InfoScreenPlatform {
             software_window: software_window.clone(),
+            clock,
         }))
         .map_err(|error| PlatformError::from(error.to_string()))?;
 
@@ -122,7 +143,7 @@ impl InfoScreen {
 
     pub fn update(
         &mut self,
-        framebuffer: &mut [bool; Self::WIDTH * Self::HEIGHT],
+        framebuffer: &mut [u8; Self::FRAMEBUFFER_LEN],
         request_handler: &impl RequestHandler,
         now: NaiveDateTime,
     ) -> Option<PhysicalRegion> {

@@ -11,7 +11,7 @@ use ui::info_screen::{InfoConfig, PhysicalRegion, RequestHandler};
 
 const WIDTH: usize = ui::info_screen::InfoScreen::WIDTH;
 const HEIGHT: usize = ui::info_screen::InfoScreen::HEIGHT;
-type MonochromeFramebuffer = [bool; WIDTH * HEIGHT];
+type MonochromeFramebuffer = [u8; ui::info_screen::InfoScreen::FRAMEBUFFER_LEN];
 type RgbFramebuffer = [u32; WIDTH * HEIGHT];
 
 enum Mode {
@@ -35,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let mut bool_buffer = [false; WIDTH * HEIGHT];
+    let mut bool_buffer = [0u8; ui::info_screen::InfoScreen::FRAMEBUFFER_LEN];
     let mut buffer = [0; WIDTH * HEIGHT];
 
     let config = InfoConfig {
@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         odp_uprn: 30517,
     };
 
-    let mut info_screen = ui::info_screen::InfoScreen::new(config, None).map_err(|e| e.to_string())?;
+    let mut info_screen = ui::info_screen::InfoScreen::new(config, None, simulator_clock).map_err(|e| e.to_string())?;
 
     if let Mode::Screenshot(path) = mode {
         render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, None);
@@ -103,6 +103,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn simulator_clock() -> std::time::Duration {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed()
+}
+
 fn parse_arguments() -> Result<Mode, Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let Some(argument) = args.next() else {
@@ -136,7 +141,10 @@ fn render_frame(
         &ReqwestHandler,
         now.unwrap_or(chrono::Local::now()).naive_local(),
     );
-    for (pixel, &is_white) in rgb.iter_mut().zip(monochrome.iter()) {
+    let stride = ui::info_screen::InfoScreen::FRAMEBUFFER_STRIDE;
+    for (i, pixel) in rgb.iter_mut().enumerate() {
+        let (x, y) = (i % WIDTH, i / WIDTH);
+        let is_white = monochrome[y * stride + x / 8] & (0x80 >> (x % 8)) != 0;
         *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
     }
     update_bounding_box
