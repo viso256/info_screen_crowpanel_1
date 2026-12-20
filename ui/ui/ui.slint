@@ -3,6 +3,12 @@ import "./fonts/Roboto/static/Roboto-Medium.ttf";
 import "./fonts/Roboto/static/Roboto-Bold.ttf";
 import "./fonts/Roboto/static/Roboto-Italic.ttf";
 
+export global Format {
+    public pure function pad2(val: int) -> string {
+        return (val < 10 ? "0" : "") + val;
+    }
+}
+
 component Holiday inherits Rectangle {
     in property <{ name: string, date: string }> holiday;
 
@@ -12,6 +18,7 @@ component Holiday inherits Rectangle {
     border-width: 1px;
     border-color: black;
     border-radius: 8px;
+
     Rectangle {
         x: 0px;
         y: 0px;
@@ -19,6 +26,7 @@ component Holiday inherits Rectangle {
         height: 22px;
         background: #000000;
         border-radius: 8px;
+
         Text {
             x: 4px;
             text: holiday.date;
@@ -44,8 +52,8 @@ component Holiday inherits Rectangle {
 }
 
 component BusArrival inherits Rectangle {
-    in property <string> hour;
-    in property <[string]> minutes;
+    in property <int> hour;
+    in property <[int]> minutes;
     in property <int> active: -1;
 
     width: 180px;
@@ -54,8 +62,8 @@ component BusArrival inherits Rectangle {
 
     Text {
         x: 2px;
-        y: 2px;
-        text: hour;
+        y: 0px;
+        text: Format.pad2(hour);
         color: #ffffff;
         font-family: "Roboto";
         font-size: 24px;
@@ -69,11 +77,12 @@ component BusArrival inherits Rectangle {
         width: 145px;
         height: 27px;
         background: #ffffff;
+
         HorizontalLayout {
             x: 2px;
             alignment: start;
             for minute[index] in minutes: Text {
-                text: minute + (index < minutes.length - 1 ? ", " : "");
+                text: Format.pad2(minute) + (index < minutes.length - 1 ? ", " : "");
                 color: #000000;
                 font-family: "Roboto";
                 font-size: 24px;
@@ -132,9 +141,10 @@ component Odp inherits Rectangle {
     }
 }
 
-export struct BusArrival { hour: string, minutes: [string], active: int }
+export struct BusArrival { hour: int, minutes: [int] }
+export struct ActiveBusArrival { hour: int, index: int }
 export struct OdpItem { name: string, day: string, active: bool }
-export struct DateTime { time: string, day: string, date: string }
+export struct DateTime { hour: int, minute: int, day: string, date: string }
 export struct Holiday { date: string, name: string }
 
 export component InfoDisplay inherits Window {
@@ -144,15 +154,16 @@ export component InfoDisplay inherits Window {
 
     in property <string> bus_text: "BUS: Bežigrad";
     in property <[BusArrival]> bus_arrivals: [
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 },
-        { hour: "10", minutes: ["15", "35", "44"], active: 1 }
+        { hour: 10, minutes: [15, 35, 44] },
+        { hour: 11, minutes: [15, 35, 44] },
+        { hour: 12, minutes: [15, 35, 44] },
+        { hour: 13, minutes: [15, 35, 44] },
+        { hour: 14, minutes: [15, 35, 44] },
+        { hour: 15, minutes: [15, 35, 44] },
+        { hour: 16, minutes: [15, 35, 44] },
+        { hour: 17, minutes: [15, 35, 44] }
     ];
+    in property <ActiveBusArrival> active_bus_arrival: { hour: 12, index: 1 };
     in property <[OdpItem]> odp_items:      [
         {
             name: "PAP",
@@ -172,7 +183,7 @@ export component InfoDisplay inherits Window {
             day: "pon 01",
         }
     ];
-    in property <DateTime> date_time: { time: "12:30", day: "nedelja", date: "16. 10. 2026" };
+    in property <DateTime> date_time: { hour: 12, minute: 30, day: "nedelja", date: "16. 10. 2026" };
     in property <[Holiday]> holidays: [
         { date: "25. 12.", name: "božič" },
         { date: "26. 12.", name: "dan samostojnosti in enotnosti" },
@@ -194,6 +205,7 @@ export component InfoDisplay inherits Window {
         width: 200px;
         height: 264px;
         background: #ffffff;
+
         Text {
             y: 0;
             text: date_time.day + "\n" + date_time.date;
@@ -206,7 +218,7 @@ export component InfoDisplay inherits Window {
 
         Text {
             y: 44px;
-            text: date_time.time;
+            text: Format.pad2(date_time.hour) + ":" + Format.pad2(date_time.minute);
             color: #000000;
             font-family: "Roboto";
             font-size: 72px;
@@ -228,6 +240,7 @@ export component InfoDisplay inherits Window {
     Rectangle {
         x: 474px;
         y: 0px;
+
         Rectangle {
             x: 0px;
             y: 5px;
@@ -265,7 +278,7 @@ export component InfoDisplay inherits Window {
                 for arrival in bus_arrivals: BusArrival {
                     hour: arrival.hour;
                     minutes: arrival.minutes;
-                    active: arrival.active;
+                    active: arrival.hour == active_bus_arrival.hour ? active_bus_arrival.index : -1;
                 }
             }
         }

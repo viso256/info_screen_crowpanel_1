@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     // Limit to max ~60 fps update rate
-    window.set_target_fps(1);
+    window.set_target_fps(5);
 
     let mut now = chrono::Local::now();
 
@@ -72,7 +72,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let update_bounding_box =
             render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, Some(now));
         let mut buffer_with_update = buffer.clone();
-        dbg!("Update bounding box: {:?}", &update_bounding_box);
         if let Some(u_box) = update_bounding_box {
             buffer_with_update
                 .iter_mut()
