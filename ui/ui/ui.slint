@@ -217,7 +217,11 @@ export component InfoDisplay inherits Window {
         }
 
         Text {
+            x: 0;
             y: 44px;
+            width: parent.width;
+            height: 74px;
+            vertical-alignment: center;
             text: Format.pad2(date_time.hour) + ":" + Format.pad2(date_time.minute);
             color: #000000;
             font-family: "Roboto";

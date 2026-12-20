@@ -101,6 +101,8 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         self.fast_mode_1_init().await;
     }
 
+    /// Deep sleep mode 1: RAM is kept as long as the panel stays powered.
+    /// Leave it with `init_display` (the hardware reset wakes the controller).
     pub async fn deep_sleep(&mut self) {
         self.write_reg(0x10);
         self.write_data(0x01);
@@ -117,6 +119,9 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
     }
 
     pub async fn part_update(&mut self) {
+        // 0xDC: clock + analog on, load the mode 2 waveform, display. It keeps the
+        // temperature `fast_mode_1_init` wrote; 0xFC (real temperature) drives
+        // unchanged pixels harder on this panel.
         self.write_reg(0x22);
         self.write_data(0xDC);
         self.write_reg(0x20);
@@ -240,35 +245,51 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         }
     }
 
-    /// Redraws only `windows`, leaving the rest of the glass as it is, without
-    /// knowing what the glass shows (e.g. right after waking from deep sleep).
-    ///
-    /// A mode 2 refresh drives only the pixels where old and new RAM differ.
-    /// So both RAMs are first filled with the same value (nothing outside the
-    /// windows is driven), then each window gets new = image and old = !image
-    /// (every pixel inside is driven to its target, whatever it showed before).
-    /// Windows may overlap: they all read from the same `image`.
+    /// Shows `image` with a full refresh and leaves both RAMs holding it, so
+    /// `partial_update` can follow (also after `deep_sleep`, which keeps RAM).
     ///
     /// Call after `init_display`. `image` uses the layout `display` takes.
+    pub async fn full_update(&mut self, image: &[u8]) {
+        Self::check_image(image);
+        let full = Self::full_window();
+        self.write_window(image, &full, Ram::New, false);
+        self.update().await;
+        self.write_window(image, &full, Ram::Old, false);
+    }
+
+    /// Redraws only `windows` from `image`.
+    ///
+    /// A mode 2 refresh gives a full transition only to pixels whose old and
+    /// new RAM differ; on this panel the rest are touched up towards their RAM
+    /// value. Outside the windows this relies on both RAMs holding what the
+    /// glass shows, as `full_update` and `partial_update` leave them (deep
+    /// sleep mode 1 keeps them). Inside the windows old RAM is set to !image,
+    /// so every pixel there gets a full transition: relying on old RAM there
+    /// left the previous content ghosting through. Afterwards the windows are
+    /// copied to old RAM. Windows may overlap: they all read from the same
+    /// `image`.
+    ///
+    /// Call after `init_display`. `image` uses the layout `display` takes; only
+    /// the windows of it are read.
     pub async fn partial_update(&mut self, image: &[u8], windows: &[Window]) {
+        Self::check_image(image);
+        let windows = || windows.iter().filter_map(Self::clamp_window);
+
+        for window in windows() {
+            self.write_window(image, &window, Ram::New, false);
+            self.write_window(image, &window, Ram::Old, true);
+        }
+        self.part_update().await;
+        for window in windows() {
+            self.write_window(image, &window, Ram::Old, false);
+        }
+    }
+
+    fn check_image(image: &[u8]) {
         assert!(
             image.len() >= SOURCE_BYTES * 2 * GATE_BITS,
             "image buffer too small"
         );
-
-        let full = Self::full_window();
-        self.fill_window(&full, Ram::New, 0xFF);
-        self.fill_window(&full, Ram::Old, 0xFF);
-
-        for window in windows {
-            let Some(window) = Self::clamp_window(window) else {
-                continue;
-            };
-            self.write_window(image, &window, Ram::New, false);
-            self.write_window(image, &window, Ram::Old, true);
-        }
-
-        self.part_update().await;
     }
 
     fn full_window() -> Window {
@@ -289,10 +310,6 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         };
         (window.col_start < window.col_end && window.line_start < window.line_end)
             .then_some(window)
-    }
-
-    fn fill_window(&mut self, window: &Window, ram: Ram, value: u8) {
-        self.write_window_with(window, ram, |_, _| value);
     }
 
     fn write_window(&mut self, image: &[u8], window: &Window, ram: Ram, invert: bool) {
