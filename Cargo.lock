@@ -3494,6 +3494,7 @@ name = "info-screen-crowpanel"
 version = "0.1.0"
 dependencies = [
  "bt-hci",
+ "chrono",
  "critical-section",
  "defmt 1.2.0",
  "embassy-executor",
