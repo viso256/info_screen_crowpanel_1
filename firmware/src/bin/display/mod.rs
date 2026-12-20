@@ -10,6 +10,25 @@ use esp_hal::{
     time::Rate,
 };
 
+/// A rectangle of the panel image, in the layout `display` takes: `cols` are
+/// byte columns (8 pixels each, `0..2 * SOURCE_BYTES`, left controller first),
+/// `lines` are image rows (`0..GATE_BITS`). Ends are exclusive.
+#[derive(Clone, Copy, Debug, defmt::Format)]
+pub struct Window {
+    pub col_start: usize,
+    pub col_end: usize,
+    pub line_start: usize,
+    pub line_end: usize,
+}
+
+#[derive(Clone, Copy)]
+enum Ram {
+    /// What the next refresh shows (0x24 / 0xA4).
+    New,
+    /// What mode 2 compares against (0x26 / 0xA6).
+    Old,
+}
+
 pub struct EPDisplay<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> {
     spi: spi::Spi<'a, Async>,
     epd_power_pin: Output<'a>,
@@ -219,6 +238,146 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
                 temp_line = 0;
             }
         }
+    }
+
+    /// Redraws only `windows`, leaving the rest of the glass as it is, without
+    /// knowing what the glass shows (e.g. right after waking from deep sleep).
+    ///
+    /// A mode 2 refresh drives only the pixels where old and new RAM differ.
+    /// So both RAMs are first filled with the same value (nothing outside the
+    /// windows is driven), then each window gets new = image and old = !image
+    /// (every pixel inside is driven to its target, whatever it showed before).
+    /// Windows may overlap: they all read from the same `image`.
+    ///
+    /// Call after `init_display`. `image` uses the layout `display` takes.
+    pub async fn partial_update(&mut self, image: &[u8], windows: &[Window]) {
+        assert!(
+            image.len() >= SOURCE_BYTES * 2 * GATE_BITS,
+            "image buffer too small"
+        );
+
+        let full = Self::full_window();
+        self.fill_window(&full, Ram::New, 0xFF);
+        self.fill_window(&full, Ram::Old, 0xFF);
+
+        for window in windows {
+            let Some(window) = Self::clamp_window(window) else {
+                continue;
+            };
+            self.write_window(image, &window, Ram::New, false);
+            self.write_window(image, &window, Ram::Old, true);
+        }
+
+        self.part_update().await;
+    }
+
+    fn full_window() -> Window {
+        Window {
+            col_start: 0,
+            col_end: SOURCE_BYTES * 2,
+            line_start: 0,
+            line_end: GATE_BITS,
+        }
+    }
+
+    fn clamp_window(window: &Window) -> Option<Window> {
+        let window = Window {
+            col_start: window.col_start,
+            col_end: window.col_end.min(SOURCE_BYTES * 2),
+            line_start: window.line_start,
+            line_end: window.line_end.min(GATE_BITS),
+        };
+        (window.col_start < window.col_end && window.line_start < window.line_end)
+            .then_some(window)
+    }
+
+    fn fill_window(&mut self, window: &Window, ram: Ram, value: u8) {
+        self.write_window_with(window, ram, |_, _| value);
+    }
+
+    fn write_window(&mut self, image: &[u8], window: &Window, ram: Ram, invert: bool) {
+        let stride = SOURCE_BYTES * 2;
+        self.write_window_with(window, ram, |col, line| {
+            let byte = image[line * stride + col];
+            if invert { !byte } else { byte }
+        });
+    }
+
+    /// Writes `window` of one RAM, splitting it between the two controllers.
+    /// Both scan Y downwards from row GATE_BITS - 1 with Y as the fast axis
+    /// (data entry modes 0x05 / 0x04), and the slave's X runs right to left, so
+    /// image (col, line) lands at master (col, last - line) or slave
+    /// (2 * SOURCE_BYTES - 1 - col, last - line) - the same mapping as `display`.
+    fn write_window_with(
+        &mut self,
+        window: &Window,
+        ram: Ram,
+        mut byte_at: impl FnMut(usize, usize) -> u8,
+    ) {
+        let last_line = GATE_BITS - 1;
+        let y_start = last_line - window.line_start;
+        let y_end = last_line - (window.line_end - 1);
+
+        let master_cols = window.col_start..window.col_end.min(SOURCE_BYTES);
+        if !master_cols.is_empty() {
+            self.write_reg(0x11);
+            self.write_data(0x05);
+            self.write_reg(0x44);
+            self.write_data(master_cols.start as u8);
+            self.write_data((master_cols.end - 1) as u8);
+            self.write_reg(0x45);
+            self.write_u16(y_start);
+            self.write_u16(y_end);
+            self.write_reg(0x4E);
+            self.write_data(master_cols.start as u8);
+            self.write_reg(0x4F);
+            self.write_u16(y_start);
+
+            self.write_reg(match ram {
+                Ram::New => 0x24,
+                Ram::Old => 0x26,
+            });
+            for col in master_cols {
+                for line in window.line_start..window.line_end {
+                    self.write_data(byte_at(col, line));
+                }
+            }
+        }
+
+        let slave_cols = window.col_start.max(SOURCE_BYTES)..window.col_end;
+        if !slave_cols.is_empty() {
+            let x_start = SOURCE_BYTES * 2 - 1 - slave_cols.start;
+            let x_end = SOURCE_BYTES * 2 - 1 - (slave_cols.end - 1);
+
+            self.write_reg(0x91);
+            self.write_data(0x04);
+            self.write_reg(0xC4);
+            self.write_data(x_start as u8);
+            self.write_data(x_end as u8);
+            self.write_reg(0xC5);
+            self.write_u16(y_start);
+            self.write_u16(y_end);
+            self.write_reg(0xCE);
+            self.write_data(x_start as u8);
+            self.write_reg(0xCF);
+            self.write_u16(y_start);
+
+            self.write_reg(match ram {
+                Ram::New => 0xA4,
+                Ram::Old => 0xA6,
+            });
+            for col in slave_cols {
+                for line in window.line_start..window.line_end {
+                    self.write_data(byte_at(col, line));
+                }
+            }
+        }
+    }
+
+    /// Writes a 9-bit RAM address, low byte first.
+    fn write_u16(&mut self, value: usize) {
+        self.write_data((value & 0xFF) as u8);
+        self.write_data((value >> 8) as u8);
     }
 
     pub async fn white_screen_all_fast(&mut self, data: &[u8]) {
