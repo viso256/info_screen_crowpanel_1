@@ -124,13 +124,13 @@ impl InfoScreen {
         &mut self,
         framebuffer: &mut [bool; Self::WIDTH * Self::HEIGHT],
         request_handler: &impl RequestHandler,
-        now: chrono::DateTime<chrono::Local>,
+        now: NaiveDateTime,
     ) -> Option<PhysicalRegion> {
         let main_window = &mut self.main_window;
 
         Self::update_time(main_window, &now);
 
-        let now_time: UpdateTime = now.naive_local().into();
+        let now_time: UpdateTime = now.into();
 
         if let Some(update_time) = self.last_update {
             if update_time.should_update_bus(&now_time) {
@@ -169,7 +169,7 @@ impl InfoScreen {
         window: &mut InfoDisplay,
         config: &InfoConfig,
         request_handler: &impl RequestHandler,
-        now: &chrono::DateTime<chrono::Local>,
+        now: &NaiveDateTime,
     ) {
         let bus_response = request_handler
             .handle_request(&requests::lpp::generate_request(
@@ -196,19 +196,19 @@ impl InfoScreen {
         window: &mut InfoDisplay,
         config: &InfoConfig,
         request_handler: &impl RequestHandler,
-        now: &chrono::DateTime<chrono::Local>,
+        now: &NaiveDateTime,
     ) {
         let odp_response = request_handler
             .handle_request(&requests::odp::generate_request(config.odp_uprn))
             .unwrap();
 
         let odp_items =
-            requests::odp::response_to_display_data(&odp_response, now.date_naive()).unwrap();
+            requests::odp::response_to_display_data(&odp_response, now.date()).unwrap();
 
         window.set_odp_items(odp_items);
     }
 
-    fn update_time(window: &mut InfoDisplay, now: &chrono::DateTime<chrono::Local>) {
+    fn update_time(window: &mut InfoDisplay, now: &NaiveDateTime) {
         let day = display_day(now.weekday()).into();
         let date = now.format("%d. %m. %Y").to_string().into();
         let time = now.format("%H:%M").to_string().into();
@@ -221,13 +221,13 @@ impl InfoScreen {
     fn update_holidays(
         window: &mut InfoDisplay,
         request_handler: &impl RequestHandler,
-        now: &chrono::DateTime<chrono::Local>,
+        now: &NaiveDateTime,
     ) {
         let holidays_response = request_handler
             .handle_request(&requests::holidays::generate_request(
                 "SI",
                 "SL",
-                now.date_naive(),
+                now.date(),
             ))
             .unwrap();
 
