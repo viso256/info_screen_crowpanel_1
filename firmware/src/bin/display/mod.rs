@@ -209,8 +209,7 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         self.set_ramsa();
         self.write_reg(0xA4);
 
-        temp_col = 0;
-        temp_line = 0;
+        // Continue from column SOURCE_BYTES: the slave controller drives the right half.
         for _ in 0..total {
             let index = temp_line * stride + temp_col;
             self.write_data(image_bw[index]);
