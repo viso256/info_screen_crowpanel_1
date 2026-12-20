@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         odp_uprn: 30517,
     };
 
-    let mut info_screen = ui::info_screen::InfoScreen::new(config, None)?;
+    let mut info_screen = ui::info_screen::InfoScreen::new(config, None).map_err(|e| e.to_string())?;
 
     if let Mode::Screenshot(path) = mode {
         render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, None);
@@ -134,7 +134,7 @@ fn render_frame(
     let update_bounding_box = info_screen.update(
         monochrome,
         &ReqwestHandler,
-        now.unwrap_or(chrono::Local::now()),
+        now.unwrap_or(chrono::Local::now()).naive_local(),
     );
     for (pixel, &is_white) in rgb.iter_mut().zip(monochrome.iter()) {
         *pixel = if is_white { 0xFFFFFF } else { 0x000000 };
