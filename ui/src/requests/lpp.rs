@@ -87,23 +87,8 @@ pub fn response_to_display_data(
     let ret = arrivals
         .take(8)
         .map(|a| BusArrival {
-            active: a
-                .minutes
-                .iter()
-                .position(|m| a.hour == current_hour && *m >= current_minute)
-                .map(|pos| pos as i32)
-                .unwrap_or(-1),
-            hour: if a.hour == 24 {
-                "00".into()
-            } else {
-                format!("{:02}", a.hour).into()
-            },
-            minutes: ModelRc::new(
-                a.minutes
-                    .iter()
-                    .map(|m| format!("{:02}", m).into())
-                    .collect::<VecModel<_>>(),
-            ),
+            hour: if a.hour == 24 { 00 } else { a.hour },
+            minutes: ModelRc::new(a.minutes.iter().cloned().collect::<VecModel<_>>()),
         })
         .collect::<VecModel<_>>();
     Some((response.data.station.name.clone().into(), ret))

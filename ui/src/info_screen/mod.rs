@@ -5,7 +5,7 @@ use ::alloc::string::{String, ToString as _};
 use chrono::{Datelike, NaiveDateTime, Timelike, Weekday};
 use core::alloc;
 pub use slint::platform::software_renderer::PhysicalRegion;
-use slint::{ComponentHandle as _, PhysicalSize, SharedString};
+use slint::{ComponentHandle as _, Model, PhysicalSize, SharedString};
 use slint::{
     ModelRc, PlatformError,
     platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow},
@@ -18,7 +18,7 @@ use slint::{
     },
 };
 
-use crate::{BusArrival, DateTime, Holiday, InfoDisplay, OdpItem, requests};
+use crate::{ActiveBusArrival, BusArrival, DateTime, Holiday, InfoDisplay, OdpItem, requests};
 
 pub trait RequestHandler {
     fn handle_request(&self, url: &str) -> Option<String>;
@@ -42,6 +42,9 @@ where
 
 impl UpdateTime {
     fn should_update_bus(&self, now: &Self) -> bool {
+        now.datetime.hour() != self.datetime.hour()
+    }
+    fn should_update_bus_next_arrival(&self, now: &Self) -> bool {
         now.datetime.minute() != self.datetime.minute()
     }
     fn should_update_odp(&self, now: &Self) -> bool {
@@ -157,6 +160,9 @@ impl InfoScreen {
             if update_time.should_update_bus(&now_time) {
                 Self::update_bus(main_window, &self.config, request_handler, &now);
             }
+            if update_time.should_update_bus_next_arrival(&now_time) {
+                Self::update_bus_next_arrival(main_window, &now);
+            }
             if update_time.should_update_holidays(&now_time) {
                 Self::update_holidays(main_window, request_handler, &now);
             }
@@ -165,6 +171,7 @@ impl InfoScreen {
             }
         } else {
             Self::update_bus(main_window, &self.config, request_handler, &now);
+            Self::update_bus_next_arrival(main_window, &now);
             Self::update_odp(main_window, &self.config, request_handler, &now);
             Self::update_holidays(main_window, request_handler, &now);
         }
@@ -213,6 +220,34 @@ impl InfoScreen {
         window.set_bus_arrivals(ModelRc::new(bus_arrivals));
     }
 
+    fn update_bus_next_arrival(window: &mut InfoDisplay, now: &NaiveDateTime) {
+        let bus_arrivals = window.get_bus_arrivals();
+        let active_bus_arrival = if let Some(next_arrival) = bus_arrivals.iter().find_map(|arr| {
+            if arr.hour == now.hour() as i32 {
+                arr.minutes.iter().enumerate().find_map(|(i, min)| {
+                    if min > now.minute() as i32 {
+                        Some((arr.hour, i as i32))
+                    } else {
+                        None
+                    }
+                })
+            } else if arr.hour > now.hour() as i32 && arr.minutes.iter().next().is_some() {
+                Some((arr.hour, 0))
+            } else {
+                None
+            }
+        }) {
+            ActiveBusArrival {
+                hour: next_arrival.0,
+                index: next_arrival.1,
+            }
+        } else {
+            ActiveBusArrival { hour: 0, index: -1 }
+        };
+
+        window.set_active_bus_arrival(active_bus_arrival);
+    }
+
     fn update_odp(
         window: &mut InfoDisplay,
         config: &InfoConfig,
@@ -223,8 +258,7 @@ impl InfoScreen {
             .handle_request(&requests::odp::generate_request(config.odp_uprn))
             .unwrap();
 
-        let odp_items =
-            requests::odp::response_to_display_data(&odp_response, now.date()).unwrap();
+        let odp_items = requests::odp::response_to_display_data(&odp_response, now.date()).unwrap();
 
         window.set_odp_items(odp_items);
     }
@@ -232,9 +266,13 @@ impl InfoScreen {
     fn update_time(window: &mut InfoDisplay, now: &NaiveDateTime) {
         let day = display_day(now.weekday()).into();
         let date = now.format("%d. %m. %Y").to_string().into();
-        let time = now.format("%H:%M").to_string().into();
 
-        let date_time = DateTime { date, day, time };
+        let date_time = DateTime {
+            date,
+            day,
+            hour: now.hour() as i32,
+            minute: now.minute() as i32,
+        };
 
         window.set_date_time(date_time);
     }
