@@ -8,6 +8,7 @@
 #![deny(clippy::large_stack_frames)]
 
 use bt_hci::controller::ExternalController;
+use chrono::NaiveTime;
 use defmt::{error, info};
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
@@ -16,10 +17,14 @@ use esp_hal::timer::timg::TimerGroup;
 use esp_println as _;
 use esp_radio::ble::controller::BleConnector;
 use trouble_host::prelude::*;
+use ui::info_screen::{InfoConfig, InfoScreen};
 
 use crate::display::EPDisplay;
+use crate::panel::{EPD_SOURCE_BYTES, EPD_STRIDE, framebuffer_to_panel, region_to_windows};
 
 mod display;
+mod panel;
+mod request_handler;
 
 #[panic_handler]
 fn panic(panic_info: &core::panic::PanicInfo) -> ! {
@@ -70,15 +75,19 @@ async fn main(spawner: Spawner) -> ! {
     esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 65552);
     // COEX needs more RAM - so we've added some more
     esp_alloc::heap_allocator!(size: 64 * 1024);
+    // Slint (component tree, bindings, renderer scratch) does not fit next to
+    // Wi-Fi/BLE in internal RAM; add the module's octal PSRAM to the heap.
+    esp_alloc::psram_allocator!(peripherals.PSRAM, esp_hal::psram);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
     info!("Embassy initialized!");
 
-    let mut _wifi_controller =
+    let wifi_controller =
         esp_radio::wifi::WifiController::new(peripherals.WIFI, Default::default())
             .expect("Failed to initialize Wi-Fi controller");
+    let request_handler = request_handler::start(wifi_controller);
     // find more examples https://github.com/embassy-rs/trouble/tree/main/examples/esp32
     let transport = BleConnector::new(peripherals.BT, Default::default()).unwrap();
     let ble_controller = ExternalController::<_, 1>::new(transport);
@@ -89,7 +98,7 @@ async fn main(spawner: Spawner) -> ! {
     // TODO: Spawn some tasks
     let _ = spawner;
 
-    let mut ep_display = EPDisplay::<{ 400 / 8 }, 272>::init(
+    let mut ep_display = EPDisplay::<EPD_SOURCE_BYTES, { InfoScreen::HEIGHT }>::init(
         peripherals.SPI2,
         peripherals.GPIO12,
         peripherals.GPIO11,
@@ -103,11 +112,52 @@ async fn main(spawner: Spawner) -> ! {
 
     info!("EPD initialized!");
 
-    ep_display.test().await;
+    let mut now = chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap().and_time(NaiveTime::from_hms_opt(10, 00, 00).unwrap());
+
+    let mut info_screen = InfoScreen::new(
+        InfoConfig {
+            bus_station_code: 600011,
+            bus_route_group_number: 6,
+            odp_uprn: 53265,
+        },
+        None,
+        || core::time::Duration::from_micros(embassy_time::Instant::now().as_micros()),
+    )
+    .unwrap();
+    let mut framebuffer = [0u8; InfoScreen::FRAMEBUFFER_LEN];
+    info_screen.update(&mut framebuffer, &request_handler, now);
+
+    let mut image = [0; EPD_STRIDE * InfoScreen::HEIGHT];
+    framebuffer_to_panel(&framebuffer, &mut image);
+
+    ep_display.init_display().await;
+    // Full refresh to white first, so nothing from before the reset ghosts through.
+    ep_display.clear_display().await;
+    ep_display.update().await;
+    ep_display.display(&image).await;
+    ep_display.update().await;
+    // Sleep between refreshes: deep sleep mode 1 keeps both RAMs, which the
+    // partial updates rely on, and `init_display` wakes the controller again.
+    ep_display.deep_sleep().await;
 
     loop {
-        info!("Hello world!");
-        Timer::after(Duration::from_secs(1)).await;
+        Timer::after(Duration::from_secs(5)).await;
+        now += chrono::TimeDelta::minutes(1);
+
+        // Slint renders only what changed since the last frame (the framebuffer
+        // keeps the rest) and reports it; push just those rectangles.
+        let Some(region) = info_screen.update(&mut framebuffer, &request_handler, now) else {
+            continue;
+        };
+        let windows = region_to_windows(&region);
+        if windows.is_empty() {
+            continue;
+        }
+        info!("Partial update of {} windows", windows.len());
+        framebuffer_to_panel(&framebuffer, &mut image);
+        ep_display.init_display().await;
+        ep_display.partial_update(&image, &windows).await;
+        ep_display.deep_sleep().await;
     }
 
     // for inspiration have a look at the examples at https://github.com/esp-rs/esp-hal/tree/esp-hal-v1.3.0/examples
