@@ -72,12 +72,14 @@ async fn main(spawner: Spawner) -> ! {
     let _ = peripherals.GPIO36;
     let _ = peripherals.GPIO37;
 
+    // The allocator tries regions in the order they are added, so PSRAM goes
+    // first: ordinary allocations (Slint, strings, parsed responses) land
+    // there, and internal RAM is left to the Wi-Fi/BLE drivers, which ask for
+    // it explicitly and fail with `OutOfMemory` once it is used up.
+    esp_alloc::psram_allocator!(peripherals.PSRAM, esp_hal::psram);
     esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 65552);
     // COEX needs more RAM - so we've added some more
     esp_alloc::heap_allocator!(size: 64 * 1024);
-    // Slint (component tree, bindings, renderer scratch) does not fit next to
-    // Wi-Fi/BLE in internal RAM; add the module's octal PSRAM to the heap.
-    esp_alloc::psram_allocator!(peripherals.PSRAM, esp_hal::psram);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);

@@ -153,6 +153,7 @@ async fn connection_task(mut controller: WifiController<'static>) {
             Ok(_) => info!("Wi-Fi connected"),
             Err(error) => {
                 warn!("Wi-Fi connection failed: {}", Debug2Format(&error));
+                info!("{}", esp_alloc::HEAP.stats());
                 Timer::after(RECONNECT_DELAY).await;
             }
         }
