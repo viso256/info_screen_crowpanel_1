@@ -8,11 +8,13 @@
 #![deny(clippy::large_stack_frames)]
 
 use bt_hci::controller::ExternalController;
+use chrono::NaiveDateTime;
 use chrono::NaiveTime;
 use defmt::{error, info};
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
 use esp_hal::clock::CpuClock;
+use esp_hal::rtc_cntl::Rtc;
 use esp_hal::rtc_cntl::sleep::LowPower;
 use esp_hal::rtc_cntl::sleep::RtcSleepConfig;
 use esp_hal::timer::timg::TimerGroup;
@@ -112,11 +114,9 @@ async fn main(spawner: Spawner) -> ! {
 
     info!("EPD initialized!");
 
-    let update_type = UpdateType::Initialize;
+    let rtc = Rtc::new(peripherals.RTC_TIMER);
 
-    let mut now = chrono::NaiveDate::from_ymd_opt(2026, 12, 1)
-        .unwrap()
-        .and_time(NaiveTime::from_hms_opt(10, 00, 00).unwrap());
+    let update_type = UpdateType::Initialize;
 
     let mut info_screen = InfoScreen::new(
         InfoConfig {
@@ -140,16 +140,10 @@ async fn main(spawner: Spawner) -> ! {
                     esp_radio::wifi::WifiController::new(peripherals.WIFI, Default::default())
                         .expect("Failed to initialize Wi-Fi controller");
                 let request_handler = request_handler::start(wifi_controller);
-                // find more examples https://github.com/embassy-rs/trouble/tree/main/examples/esp32
-                let transport = BleConnector::new(peripherals.BT, Default::default()).unwrap();
-                let ble_controller = ExternalController::<_, 1>::new(transport);
-                let mut resources: HostResources<
-                    _,
-                    DefaultPacketPool,
-                    CONNECTIONS_MAX,
-                    L2CAP_CHANNELS_MAX,
-                > = HostResources::new();
-                let _stack = trouble_host::new(ble_controller, &mut resources);
+
+                let epoch_us = request_handler::get_epoch_us().expect("SNTP time sync failed");
+                rtc.set_current_time_us(epoch_us);
+                let now = now_from_rtc(rtc).unwrap();
 
                 let Some(region) = info_screen.full_update(&mut framebuffer, &request_handler, now)
                 else {
@@ -175,6 +169,7 @@ async fn main(spawner: Spawner) -> ! {
                 }
             }
             UpdateType::MinuteUpdate => {
+                let now = now_from_rtc(rtc).unwrap();
                 let Some(region) = info_screen.minute_update(&mut framebuffer, now) else {
                     break 'update;
                 };
@@ -199,4 +194,9 @@ async fn main(spawner: Spawner) -> ! {
     loop {}
 
     // for inspiration have a look at the examples at https://github.com/esp-rs/esp-hal/tree/esp-hal-v1.3.0/examples
+}
+
+fn now_from_rtc(rtc: Rtc) -> Option<NaiveDateTime> {
+    let now_us = rtc.current_time_us() as i64;
+    NaiveDateTime::from_timestamp_micros(now_us)
 }

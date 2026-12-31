@@ -526,7 +526,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f3c66fd0a41a3b3a5906847b1bf5516048ce083e24fa9341a0fa31d3b4cd73d"
 dependencies = [
  "btuuid",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "embassy-sync 0.8.0",
  "embedded-io 0.7.1",
  "embedded-io-async 0.7.0",
@@ -540,7 +540,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ffb9819c69cf88877f5eebc8c5ade0ab50f2bf9475bbb3eb714d66c55b0cb64"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "embedded-io 0.7.1",
  "embedded-io-async 0.7.0",
 ]
@@ -1245,14 +1245,14 @@ version = "0.3.101"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4deef977660e373c458df605a913d4ab121db0ccd18d1ad6976dff7d37cddb53"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
 name = "defmt"
-version = "1.2.0"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1"
+checksum = "e2953bfe4f93bbd20cc71198842756f77d161884c99ebbabc41d80231ded88d1"
 dependencies = [
  "bitflags 1.3.2",
  "defmt-macros",
@@ -1260,21 +1260,21 @@ dependencies = [
 
 [[package]]
 name = "defmt-macros"
-version = "1.2.0"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366"
+checksum = "bad9c72e7ca2137e0dc3813245a0d282fd6daad32fd800af018306a9169b5fe8"
 dependencies = [
  "defmt-parser",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
 name = "defmt-parser"
-version = "1.1.0"
+version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0"
+checksum = "10d60334b3b2e7c9d91ef8150abfb6fa4c1c39ebbcf4a81c2e346aad939fee3e"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1581,7 +1581,7 @@ checksum = "5d0d3b15c9d7dc4fec1d8cb77112472fb008b3b28c51ad23838d83587a6d2f1e"
 dependencies = [
  "cordyceps",
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "embassy-executor-macros",
  "embassy-executor-timer-queue",
@@ -1611,7 +1611,7 @@ version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc2d050bdc5c21e0862a89256ed8029ae6c290a93aecefc73084b3002cdebb01"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -1629,7 +1629,7 @@ version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "347bc855bdbdf50ed9c5a1d80e8204badb0ba149b8732dde38e1e9708ed9d313"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "embassy-net-driver",
  "embassy-sync 0.8.0",
@@ -1671,7 +1671,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23c06913a13bb2873162c05f7177f2f59c4835808a829c7c7315588463ae1c53"
 dependencies = [
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "embedded-io-async 0.7.0",
  "futures-core",
  "futures-sink",
@@ -1686,7 +1686,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1652ffc1adabf45158c1d03766cce56726ec9b39c869c06df4d4f46cf7192595"
 dependencies = [
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "embassy-time-driver",
  "embedded-hal 0.2.7",
@@ -1783,7 +1783,7 @@ version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9eb1aa714776b75c7e67e1da744b81a129b3ff919c8712b5e1b32252c1f07cc7"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -1802,7 +1802,7 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2564b9f813c544241430e147d8bc454815ef9ac998878d30cc3055449f7fd4c0"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "embedded-io 0.7.1",
 ]
 
@@ -1848,7 +1848,7 @@ checksum = "09d1e46155b61b5b5cc486e01dacc55a623689bded89835965b15436734f078a"
 dependencies = [
  "aes-gcm",
  "const-oid 0.10.3",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "der 0.8.3",
  "digest 0.10.7",
  "ecdsa",
@@ -1916,7 +1916,7 @@ version = "1.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2e6bd2d7c76d078cd7a460fa169f778c42c026fe16d90e37d7a45d37181bdce5"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "enumset_derive",
 ]
 
@@ -1961,7 +1961,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "838c35aa9bfd71ca0b53366f4fe401803df618120d788bbc59ced5c80cf48c08"
 dependencies = [
  "allocator-api2 0.3.1",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "enumset",
  "esp-config",
@@ -1977,7 +1977,7 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ab29fbac6e381319df12f943869c98846be35face209e3cbac2cc1aa7333ab2"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "esp-config",
  "esp-hal",
@@ -2011,7 +2011,7 @@ dependencies = [
  "bitfield",
  "bytemuck",
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "delegate",
  "digest 0.10.7",
  "digest 0.11.3",
@@ -2098,7 +2098,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "854bb192986f652af8f5d29dce87d2ee1c05fa403dac1ca492af7301a1321d1e"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "esp-config",
  "esp-hal",
@@ -2114,7 +2114,7 @@ version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7fe9d09d5ad0733bef29d8731dda74085bfa003f6c81ece077d2aa5db9128aa3"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "esp-metadata-generated",
  "esp-sync",
@@ -2131,7 +2131,7 @@ dependencies = [
  "allocator-api2 0.3.1",
  "bt-hci",
  "bt-hci-transport",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "docsplay",
  "document-features",
  "embassy-net-driver",
@@ -2188,7 +2188,7 @@ version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a5d170a51d61a382bfa819fae4a70bdc5006e8a2f932819778fbe2cc8b63ff59"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "riscv",
  "riscv-rt",
@@ -2212,7 +2212,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "80b5f19329207f8380c5de01abd80a3d29d4a2219500c93d44c8283d01127d59"
 dependencies = [
  "allocator-api2 0.3.1",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "embassy-executor",
  "embassy-time-driver",
@@ -2237,7 +2237,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0ad3b5b0bddac18f240d78f25fcbafd0b44c4d1f6130a734e281fc69439663d"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "embassy-sync 0.8.0",
  "esp-hal-procmacros",
@@ -2253,7 +2253,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a263f718a730e25be23d69aef9982b832a15400a3e8c60b02a31158679fed426"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2262,7 +2262,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5421731263c322c631bddc260eeac77316555fa300fe2d381fdf3ee77de535a7"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2271,7 +2271,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9112036155ad7cb2901f58733f1256f4850a33e7b96b8e04f981562ef706d13b"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2280,7 +2280,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e57f8d38aeac12b87a7a2703ea8cd1043c3c519d14c1ea6f201ea25410eccd5c"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2289,7 +2289,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d0068bc08ae8d5d9240d6559e626608b93bf23244ae39a7eb974dbde9f2320c"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2298,7 +2298,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "548caa82398c439f27002710d64773fbc7bb36cfc0e50d2579b677eca6236710"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2307,7 +2307,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6550d04a1408920ed0d35cf471c0d94e1c7244b5696c3a34de5b3e61e1582f58"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2316,7 +2316,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ad38527f8addd7b24fd75d171b2b8b4fc7807499607517e88688022dcf96de0e"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2325,7 +2325,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e42551b71261ac4221e29f5be632f04dff19acf7f435d1d54e77a25317777973"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2334,7 +2334,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e761129ff6192c3a1d479ae4cd3ce3785fce85e22a6eefbdaf727c19cd8f9e7c"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2343,7 +2343,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d7ff528843af947b425811dbc2163064332bec2e57f862cbf37fec2b6b5fb63"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
 ]
 
 [[package]]
@@ -2352,7 +2352,7 @@ version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72ddbdc27ce06bcd2898e3cd34d71bebe18aef6684f77cf72dd8cba222ed31b8"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2362,7 +2362,7 @@ version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b5f85f026f5eafc92ea2827cae7c2b38aadadc0fd33da5499695879bb18b981"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2372,7 +2372,7 @@ version = "0.35.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bad556c1b5f0c3f5a0ec261f5e7089827a2ca8ad3ad81dc58b5196c860dab18"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2382,7 +2382,7 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a4db39f2037ad227ac85d726f57eacd288b07b08ffdc9601e0c0f2e9cc89614"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2392,7 +2392,7 @@ version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "31762db540dfc9acaa691f4c9e6a6eb9a858ddde17aeafb632acbe01617aec5a"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2402,7 +2402,7 @@ version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27996899203495f7d0663d78241744ab532a1f0679ae294301d459001116da04"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2412,7 +2412,7 @@ version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "11e12713baf8d9f2f49519b3d2d86bf37df32df22fa681081dfacdaa40aed4de"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2422,7 +2422,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c228cf98712d23c133a4c7b1cc1724c4d32381e171594addc29c9cbf6bec8c"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2443,7 +2443,7 @@ version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3789f0c4267a08de9636586bfb651f589ec787024569c16097bc1be5de47a280"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2453,7 +2453,7 @@ version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93230d29aab0e399f82f8e3554d5bab42bee370842537e0b6fbdac23c313625c"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2464,7 +2464,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c8ce1d7c68c1c2a672948bb430ed209b0db0d36633d310f8d61c199507041ccf"
 dependencies = [
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "vcell",
 ]
 
@@ -2677,7 +2677,7 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e88e2d6927cbdbbbdc85fc550cee539e63ae0f76445f13094833f63bb65b62f5"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "gcd",
 ]
 
@@ -3129,7 +3129,7 @@ version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "hash32 0.3.1",
  "stable_deref_trait",
 ]
@@ -3862,7 +3862,7 @@ dependencies = [
  "bt-hci",
  "chrono",
  "critical-section",
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "der 0.8.3",
  "embassy-executor",
  "embassy-futures",
@@ -3879,6 +3879,9 @@ dependencies = [
  "esp-rtos",
  "reqwless",
  "smoltcp",
+ "sntpc",
+ "sntpc-net-embassy",
+ "sntpc-time-embassy",
  "static_cell",
  "trouble-host",
  "ui",
@@ -5826,7 +5829,7 @@ version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d07b9f3a0eff773fc4df11f44ada4fa302e529bff4b7fe7e6a4b98a65ce9174"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "riscv",
  "riscv-pac",
  "riscv-rt-macros",
@@ -6481,6 +6484,35 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "sntpc"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "294278b134cd7d06d7f22eca970aebe38707864c080f66547f9ad26327534af3"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
+name = "sntpc-net-embassy"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97d4addcbed51e6aa5178ba85834d1748b70da0f3df4552382a10afbfe285ae3"
+dependencies = [
+ "embassy-net",
+ "sntpc",
+]
+
+[[package]]
+name = "sntpc-time-embassy"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "184c354de440d7b2e95a547eb16f2527a1eba1bb666f322782cdb4d4668fc66f"
+dependencies = [
+ "embassy-time",
+ "sntpc",
 ]
 
 [[package]]
@@ -8212,7 +8244,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "62f8d7643968c61ee94501a2ca16fe40d24354aeaa17168422000567056f9a15"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
 ]
 
@@ -8289,7 +8321,7 @@ version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c85ae5fa56df057df6a4a4dd79bf87a8f72a306b1f606ee88f4a54506a19edc"
 dependencies = [
- "defmt 1.2.0",
+ "defmt 1.1.1",
  "document-features",
  "xtensa-lx",
  "xtensa-lx-rt-proc-macros",

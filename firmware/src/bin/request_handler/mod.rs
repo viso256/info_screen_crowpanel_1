@@ -9,6 +9,8 @@
 //! URL to the worker over a channel and blocks until the reply arrives; the
 //! scheduler preempts the blocked caller whenever the network thread has work.
 
+use core::net::{IpAddr, SocketAddr};
+
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -16,8 +18,9 @@ use allocator_api2::vec::Vec as AllocVec;
 
 use defmt::{Debug2Format, info, warn};
 use embassy_executor::Spawner;
-use embassy_net::dns::DnsSocket;
+use embassy_net::dns::{DnsQueryType, DnsSocket};
 use embassy_net::tcp::client::{TcpClient, TcpClientState};
+use embassy_net::udp::{PacketMetadata, UdpSocket};
 use embassy_net::{Runner, Stack, StackResources};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::Channel;
@@ -30,6 +33,9 @@ use esp_rtos::embassy::Executor;
 use esp_rtos::thread::{Stack as ThreadStack, ThreadSpawner};
 use reqwless::client::{HttpClient, TlsConfig, TlsVerify};
 use reqwless::request::Method;
+use sntpc::{NtpContext, get_time};
+use sntpc_net_embassy::UdpSocketWrapper;
+use sntpc_time_embassy::EmbassyTimestampGenerator;
 use static_cell::{ConstStaticCell, StaticCell};
 use ui::info_screen::RequestHandler;
 
@@ -60,6 +66,8 @@ const NET_THREAD_PRIORITY: usize = 1;
 
 static REQUESTS: Channel<CriticalSectionRawMutex, String, 1> = Channel::new();
 static RESPONSES: Channel<CriticalSectionRawMutex, Option<String>, 1> = Channel::new();
+static TIME_RESPONSES: Channel<CriticalSectionRawMutex, Result<u64, &'static str>, 1> =
+    Channel::new();
 
 static NET_THREAD_STACK: ConstStaticCell<ThreadStack<NET_THREAD_STACK_LEN>> =
     ConstStaticCell::new(ThreadStack::new());
@@ -84,6 +92,11 @@ impl RequestHandler for EspRequestHandler {
         }
         response
     }
+}
+
+/// Fetches the current Unix epoch in microseconds via SNTP.
+pub fn get_epoch_us() -> Result<u64, &'static str> {
+    embassy_futures::block_on(TIME_RESPONSES.receive())
 }
 
 /// Starts Wi-Fi, the network stack and the HTTP worker on their own thread,
@@ -125,6 +138,7 @@ fn spawn_tasks(spawner: Spawner, controller: WifiController<'static>, device: In
     spawner.spawn(connection_task(controller).unwrap());
     spawner.spawn(net_task(runner).unwrap());
     spawner.spawn(http_task(stack, tcp_state).unwrap());
+    spawner.spawn(time_task(stack).unwrap());
 }
 
 /// Keeps the station connected, reconnecting after drops.
@@ -163,6 +177,42 @@ async fn connection_task(mut controller: WifiController<'static>) {
 #[embassy_executor::task]
 async fn net_task(mut runner: Runner<'static, Interface>) {
     runner.run().await
+}
+
+#[embassy_executor::task]
+async fn time_task(stack: Stack<'static>) {
+    let result = with_timeout(REQUEST_TIMEOUT, async {
+        stack.wait_config_up().await;
+
+        let ntp_ips = stack
+            .dns_query("pool.ntp.org", DnsQueryType::A)
+            .await
+            .map_err(|_| "DNS lookup failed")?;
+        let server_ip: IpAddr = (*ntp_ips.first().ok_or("No DNS records")?).into();
+        let server_addr = SocketAddr::new(server_ip, 123);
+
+        let mut rx_meta = [PacketMetadata::EMPTY; 2];
+        let mut tx_meta = [PacketMetadata::EMPTY; 2];
+        let mut rx_buf = [0u8; 128];
+        let mut tx_buf = [0u8; 128];
+
+        let mut socket =
+            UdpSocket::new(stack, &mut rx_meta, &mut rx_buf, &mut tx_meta, &mut tx_buf);
+        socket.bind(0).map_err(|_| "UDP bind failed")?;
+
+        let socket_wrapper = UdpSocketWrapper::from(socket);
+        let context = NtpContext::new(EmbassyTimestampGenerator::default());
+        let ntp_time = get_time(server_addr, &socket_wrapper, context)
+            .await
+            .map_err(|_| "SNTP request failed")?;
+
+        let frac_us = (u64::from(ntp_time.sec_fraction()) * 1_000_000) >> 32;
+        Ok(u64::from(ntp_time.sec()) * 1_000_000 + frac_us)
+    })
+    .await
+    .unwrap_or(Err("SNTP request timed out"));
+
+    TIME_RESPONSES.send(result).await;
 }
 
 /// Serves requests from [`REQUESTS`], one at a time, answering on [`RESPONSES`].
