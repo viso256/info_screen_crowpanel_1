@@ -250,6 +250,7 @@ async fn main(spawner: Spawner) -> ! {
     }
 
     ep_display.deep_sleep().await;
+    prepare_for_deep_sleep(ep_display);
     let mut low_power = LowPower::new(peripherals.LPWR);
 
     // Do work, then arm wakeup and sleep (never returns)

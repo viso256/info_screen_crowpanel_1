@@ -2,10 +2,7 @@ use defmt::info;
 use embassy_time::{Duration, Timer};
 use esp_hal::{
     Async,
-    gpio::{
-        Input, InputConfig, InputPin, Output, OutputConfig, OutputPin, Pull,
-        interconnect::PeripheralOutput,
-    },
+    gpio::{AnyPin, Input, InputConfig, InputPin, Level, Output, OutputConfig, OutputPin, Pull},
     spi::master as spi,
     time::Rate,
 };
@@ -36,6 +33,37 @@ pub struct EPDisplay<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> {
     dc_pin: Output<'a>,
     cs_pin: Output<'a>,
     busy_pin: Input<'a>,
+    sclk_pin: u8,
+    mosi_pin: u8,
+}
+
+pub fn prepare_for_deep_sleep<const SOURCE_BYTES: usize, const GATE_BITS: usize>(
+    mut display: EPDisplay<'_, SOURCE_BYTES, GATE_BITS>,
+) {
+    display.cs_pin.set_high();
+    display.res_pin.set_high();
+    display.dc_pin.set_low();
+    display.epd_power_pin.set_high();
+    drop(display.spi);
+
+    // SAFETY: dropping SPI releases its pin guards before these GPIOs are reclaimed.
+    let mut sclk_pin = Output::new(
+        unsafe { AnyPin::steal(display.sclk_pin) },
+        Level::Low,
+        OutputConfig::default(),
+    );
+    let mut mosi_pin = Output::new(
+        unsafe { AnyPin::steal(display.mosi_pin) },
+        Level::Low,
+        OutputConfig::default(),
+    );
+
+    display.cs_pin.set_pad_hold(true);
+    display.res_pin.set_pad_hold(true);
+    display.dc_pin.set_pad_hold(true);
+    display.epd_power_pin.set_pad_hold(true);
+    sclk_pin.set_pad_hold(true);
+    mosi_pin.set_pad_hold(true);
 }
 
 impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE_BYTES, GATE_BITS> {
@@ -59,8 +87,8 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
     ) -> Result<Self, spi::ConfigError>
     where
         Spi: spi::Instance + 'a,
-        Sclk: PeripheralOutput<'a>,
-        Mosi: PeripheralOutput<'a>,
+        Sclk: OutputPin + 'a,
+        Mosi: OutputPin + 'a,
         Power: OutputPin + 'a,
         Res: OutputPin + 'a,
         Dc: OutputPin + 'a,
@@ -68,6 +96,8 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
         Busy: InputPin + 'a,
         'p: 'a,
     {
+        let sclk_pin = sclk.number();
+        let mosi_pin = mosi.number();
         let spi = spi::Spi::new(
             spi,
             spi::Config::default()
@@ -84,6 +114,8 @@ impl<'a, const SOURCE_BYTES: usize, const GATE_BITS: usize> EPDisplay<'a, SOURCE
             dc_pin: Output::new(dc_pin, esp_hal::gpio::Level::Low, OutputConfig::default()),
             cs_pin: Output::new(cs_pin, esp_hal::gpio::Level::High, OutputConfig::default()),
             busy_pin: Input::new(busy_pin, InputConfig::default().with_pull(Pull::Up)),
+            sclk_pin,
+            mosi_pin,
         })
     }
 
