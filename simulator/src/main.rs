@@ -44,7 +44,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         odp_uprn: 53265,
     };
 
-    let mut info_screen = ui::info_screen::InfoScreen::new(config, None, simulator_clock).map_err(|e| e.to_string())?;
+    let mut info_screen = ui::info_screen::InfoScreen::new(config, None, simulator_clock)
+        .map_err(|e| e.to_string())?;
 
     if let Mode::Screenshot(path) = mode {
         render_frame(&mut info_screen, &mut bool_buffer, &mut buffer, None);
@@ -135,11 +136,12 @@ fn render_frame(
     rgb: &mut RgbFramebuffer,
     now: Option<DateTime<Local>>,
 ) -> Option<PhysicalRegion> {
-    let update_bounding_box = info_screen.update(
-        monochrome,
-        &ReqwestHandler,
-        now.unwrap_or(chrono::Local::now()).naive_local(),
-    );
+    let now = now.unwrap_or(chrono::Local::now()).naive_local();
+    let update_bounding_box = if info_screen.needs_full_update(now) {
+        info_screen.full_update(monochrome, &ReqwestHandler, now)
+    } else {
+        info_screen.minute_update(monochrome, now)
+    };
     let stride = ui::info_screen::InfoScreen::FRAMEBUFFER_STRIDE;
     for (i, pixel) in rgb.iter_mut().enumerate() {
         let (x, y) = (i % WIDTH, i / WIDTH);

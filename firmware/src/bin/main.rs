@@ -127,7 +127,7 @@ async fn main(spawner: Spawner) -> ! {
     )
     .unwrap();
     let mut framebuffer = [0u8; InfoScreen::FRAMEBUFFER_LEN];
-    info_screen.update(&mut framebuffer, &request_handler, now);
+    info_screen.full_update(&mut framebuffer, &request_handler, now);
 
     let mut image = [0; EPD_STRIDE * InfoScreen::HEIGHT];
     framebuffer_to_panel(&framebuffer, &mut image);
@@ -148,7 +148,7 @@ async fn main(spawner: Spawner) -> ! {
 
         // Slint renders only what changed since the last frame (the framebuffer
         // keeps the rest) and reports it; push just those rectangles.
-        let Some(region) = info_screen.update(&mut framebuffer, &request_handler, now) else {
+        let Some(region) = info_screen.full_update(&mut framebuffer, &request_handler, now) else {
             continue;
         };
         let windows = region_to_windows(&region);

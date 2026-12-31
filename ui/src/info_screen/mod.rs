@@ -2,8 +2,7 @@ use ::alloc::borrow::ToOwned as _;
 use ::alloc::boxed::Box;
 use ::alloc::rc::Rc;
 use ::alloc::string::{String, ToString as _};
-use chrono::{Datelike, NaiveDateTime, Timelike, Weekday};
-use core::alloc;
+use chrono::{Datelike, Duration, DurationRound, NaiveDateTime, TimeDelta, Timelike, Weekday};
 pub use slint::platform::software_renderer::PhysicalRegion;
 use slint::{ComponentHandle as _, Model, PhysicalSize, SharedString};
 use slint::{
@@ -42,16 +41,24 @@ where
 
 impl UpdateTime {
     fn should_update_bus(&self, now: &Self) -> bool {
-        now.datetime.hour() != self.datetime.hour()
+        !self.equal_to(now, chrono::Duration::hours(1)).unwrap()
     }
     fn should_update_bus_next_arrival(&self, now: &Self) -> bool {
-        now.datetime.minute() != self.datetime.minute()
+        !self.equal_to(now, chrono::Duration::minutes(1)).unwrap()
     }
     fn should_update_odp(&self, now: &Self) -> bool {
-        now.datetime.day() != self.datetime.day()
+        !self.equal_to(now, chrono::Duration::days(1)).unwrap()
     }
     fn should_update_holidays(&self, now: &Self) -> bool {
-        now.datetime.day() != self.datetime.day()
+        !self.equal_to(now, chrono::Duration::days(1)).unwrap()
+    }
+
+    fn equal_to(
+        &self,
+        now: &Self,
+        duration: Duration,
+    ) -> Result<bool, <NaiveDateTime as DurationRound>::Err> {
+        Ok(now.datetime.duration_trunc(duration)? == self.datetime.duration_trunc(duration)?)
     }
 }
 
@@ -144,7 +151,48 @@ impl InfoScreen {
         })
     }
 
-    pub fn update(
+    pub fn needs_full_update(&self, now: NaiveDateTime) -> bool {
+        let now_time: UpdateTime = now.into();
+        if let Some(update_time) = self.last_update {
+            update_time.should_update_bus(&now_time)
+                || update_time.should_update_holidays(&now_time)
+                || update_time.should_update_odp(&now_time)
+        } else {
+            true
+        }
+    }
+
+    pub fn minute_update(
+        &mut self,
+        framebuffer: &mut [u8; Self::FRAMEBUFFER_LEN],
+        now: NaiveDateTime,
+    ) -> Option<PhysicalRegion> {
+        let main_window = &mut self.main_window;
+
+        Self::update_time(main_window, &now);
+
+        let now_time: UpdateTime = now.into();
+
+        Self::update_bus_next_arrival(main_window, &now);
+
+        self.last_update = Some(now_time);
+
+        main_window.window().show().unwrap();
+        platform::update_timers_and_animations();
+
+        let line_buffer = MonochromeLineBuffer {
+            framebuffer,
+            rgb_line: [Rgb565Pixel::default(); Self::WIDTH],
+        };
+        let mut update_bounding_box = None;
+        self.software_window.draw_if_needed(|renderer| {
+            let region = renderer.render_by_line(line_buffer);
+            update_bounding_box = Some(region);
+        });
+        update_bounding_box
+    }
+
+    pub fn full_update(
         &mut self,
         framebuffer: &mut [u8; Self::FRAMEBUFFER_LEN],
         request_handler: &impl RequestHandler,
