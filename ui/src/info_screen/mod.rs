@@ -52,6 +52,9 @@ impl UpdateTime {
     fn should_update_holidays(&self, now: &Self) -> bool {
         !self.equal_to(now, chrono::Duration::days(1)).unwrap()
     }
+    pub fn same_day(&self, other: &Self) -> bool {
+        self.equal_to(other, chrono::Duration::days(1)).unwrap()
+    }
 
     fn equal_to(
         &self,
@@ -59,6 +62,12 @@ impl UpdateTime {
         duration: Duration,
     ) -> Result<bool, <NaiveDateTime as DurationRound>::Err> {
         Ok(now.datetime.duration_trunc(duration)? == self.datetime.duration_trunc(duration)?)
+    }
+
+    pub fn needs_full_update(&self, now: &Self) -> bool {
+        self.should_update_bus(now)
+            || self.should_update_holidays(now)
+            || self.should_update_odp(now)
     }
 }
 
@@ -154,9 +163,7 @@ impl InfoScreen {
     pub fn needs_full_update(&self, now: NaiveDateTime) -> bool {
         let now_time: UpdateTime = now.into();
         if let Some(update_time) = self.last_update {
-            update_time.should_update_bus(&now_time)
-                || update_time.should_update_holidays(&now_time)
-                || update_time.should_update_odp(&now_time)
+            update_time.needs_full_update(&now_time)
         } else {
             true
         }
