@@ -41,6 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = InfoConfig {
         bus_station_code: 600011,
         bus_route_group_number: 6,
+        route_name: "BEŽIGRAD".to_owned(),
         odp_uprn: 53265,
     };
 

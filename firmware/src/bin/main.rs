@@ -7,6 +7,7 @@
 )]
 #![deny(clippy::large_stack_frames)]
 
+use alloc::string::String;
 use bt_hci::cmd::info;
 use bt_hci::controller::ExternalController;
 use chrono::DateTime;
@@ -121,6 +122,7 @@ async fn main(spawner: Spawner) -> ! {
         info_config: InfoConfig {
             bus_station_code: 600011,
             bus_route_group_number: 6,
+            route_name: String::from("BEŽIGRAD"),
             odp_uprn: 53265,
         },
     };
@@ -234,7 +236,9 @@ async fn main(spawner: Spawner) -> ! {
                     .naive_local();
                 info_screen.minute_update(
                     &mut framebuffer,
-                    last_update.expect("Should be available for minute update").datetime(),
+                    last_update
+                        .expect("Should be available for minute update")
+                        .datetime(),
                 );
                 unsafe {
                     LAST_UPDATE_US = now_utc.timestamp_micros();

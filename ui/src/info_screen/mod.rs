@@ -78,6 +78,7 @@ impl UpdateTime {
 pub struct InfoConfig {
     pub bus_station_code: i32,
     pub bus_route_group_number: i32,
+    pub route_name: String,
     pub odp_uprn: u32,
 }
 
@@ -269,8 +270,8 @@ impl InfoScreen {
 
         let (bus_text, bus_arrivals) = requests::lpp::response_to_display_data(
             &bus_response,
-            6,
-            "",
+            config.bus_route_group_number,
+            &config.route_name,
             now.hour() as i32,
             now.minute() as i32,
         )

@@ -4,32 +4,32 @@ use slint::{ModelRc, VecModel};
 
 use crate::BusArrival;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Response {
     success: bool,
     data: Data,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Data {
     station: Station,
     route_groups: Vec<RouteGroup>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Station {
     ref_id: String,
     name: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct RouteGroup {
     #[serde(deserialize_with = "de_int32_from_str")]
     route_group_number: i32,
     routes: Vec<Route>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Route {
     timetable: Vec<Arrival>,
     name: Option<String>,
@@ -38,12 +38,12 @@ pub struct Route {
     is_garage: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Timetable {
     arrivals: Vec<Arrival>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct Arrival {
     hour: i32,
     minutes: Vec<i32>,
@@ -68,7 +68,7 @@ pub fn generate_request(station_code: i32, route_group_number: i32) -> String {
 pub fn response_to_display_data(
     response: &Response,
     route_group_number: i32,
-    route_number_suffix: &str,
+    route_name: &str,
     current_hour: i32,
     current_minute: i32,
 ) -> Option<(slint::SharedString, VecModel<BusArrival>)> {
@@ -79,7 +79,7 @@ pub fn response_to_display_data(
         .find(|rg| rg.route_group_number == route_group_number)?
         .routes
         .iter()
-        .find(|r| r.route_number_suffix == route_number_suffix && !r.is_garage)?;
+        .find(|r| r.name.as_deref() == Some(route_name))?;
     let arrivals = timetable
         .timetable
         .iter()
