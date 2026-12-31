@@ -32,7 +32,7 @@ pub struct RouteGroup {
 #[derive(Deserialize)]
 pub struct Route {
     timetable: Vec<Arrival>,
-    name: String,
+    name: Option<String>,
     group_name: String,
     route_number_suffix: String,
     is_garage: bool,
