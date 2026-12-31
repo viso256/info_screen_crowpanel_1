@@ -31,7 +31,7 @@ use trouble_host::prelude::*;
 use ui::info_screen::UpdateTime;
 use ui::info_screen::{InfoConfig, InfoScreen};
 
-use crate::display::EPDisplay;
+use crate::display::{EPDisplay, prepare_for_deep_sleep};
 use crate::panel::{EPD_SOURCE_BYTES, EPD_STRIDE, framebuffer_to_panel, region_to_windows};
 
 mod display;
@@ -232,6 +232,10 @@ async fn main(spawner: Spawner) -> ! {
                 let now = now_utc
                     .with_timezone(&display_config.timezone)
                     .naive_local();
+                info_screen.minute_update(
+                    &mut framebuffer,
+                    last_update.expect("Should be available for minute update").datetime(),
+                );
                 unsafe {
                     LAST_UPDATE_US = now_utc.timestamp_micros();
                 }

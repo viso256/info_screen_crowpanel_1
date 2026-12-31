@@ -282,7 +282,7 @@ export component InfoDisplay inherits Window {
                 for arrival in bus_arrivals: BusArrival {
                     hour: arrival.hour;
                     minutes: arrival.minutes;
-                    active: arrival.hour == active_bus_arrival.hour ? active_bus_arrival.index : -1;
+                    active: -1;//arrival.hour == active_bus_arrival.hour ? active_bus_arrival.index : -1;
                 }
             }
         }

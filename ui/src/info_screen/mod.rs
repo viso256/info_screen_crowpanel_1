@@ -69,6 +69,10 @@ impl UpdateTime {
             || self.should_update_holidays(now)
             || self.should_update_odp(now)
     }
+
+    pub fn datetime(&self) -> NaiveDateTime {
+        self.datetime
+    }
 }
 
 pub struct InfoConfig {
