@@ -152,45 +152,45 @@ export component InfoDisplay inherits Window {
     height: 272px;
     background: white;
 
-    in property <string> bus_text: "BUS: Bežigrad";
+    in property <string> bus_text: "99999";
     in property <[BusArrival]> bus_arrivals: [
-        { hour: 10, minutes: [15, 35, 44] },
-        { hour: 11, minutes: [15, 35, 44] },
-        { hour: 12, minutes: [15, 35, 44] },
-        { hour: 13, minutes: [15, 35, 44] },
-        { hour: 14, minutes: [15, 35, 44] },
-        { hour: 15, minutes: [15, 35, 44] },
-        { hour: 16, minutes: [15, 35, 44] },
-        { hour: 17, minutes: [15, 35, 44] }
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] },
+        { hour: 99, minutes: [99, 99, 99] }
     ];
     in property <ActiveBusArrival> active_bus_arrival: { hour: 12, index: 1 };
     in property <[OdpItem]> odp_items:      [
         {
             name: "PAP",
-            day: "pet 29",
+            day: "žžž 99",
         },
         {
             name: "EMB",
-            day: "pet 29",
+            day: "žžž 99",
         },
         {
             name: "BIO",
-            day: "sob 29",
+            day: "žžž 99",
             active: true,
         },
         {
             name: "OST",
-            day: "pon 01",
+            day: "žžž 99",
         }
     ];
-    in property <DateTime> date_time: { hour: 12, minute: 30, day: "nedelja", date: "16. 10. 2026" };
+    in property <DateTime> date_time: { hour: 99, minute: 99, day: "žžž", date: "99. 99. 9999" };
     in property <[Holiday]> holidays: [
-        { date: "25. 12.", name: "božič" },
-        { date: "26. 12.", name: "dan samostojnosti in enotnosti" },
-        { date: "25. 12.", name: "božič" },
-        { date: "25. 12.", name: "božič" },
-        { date: "25. 12.", name: "božič" },
-        { date: "25. 12.", name: "božič" }
+        { date: "99. 99.", name: "žžž" },
+        { date: "99. 12.", name: "žž žžžž žž ž ž žžžžžžžžžžž" },
+        { date: "99. 99.", name: "žžž" },
+        { date: "99. 99.", name: "žžž" },
+        { date: "99. 99.", name: "žžž" },
+        { date: "99. 99.", name: "žžž" }
     ];
 
     Text {
@@ -282,7 +282,8 @@ export component InfoDisplay inherits Window {
                 for arrival in bus_arrivals: BusArrival {
                     hour: arrival.hour;
                     minutes: arrival.minutes;
-                    active: -1;//arrival.hour == active_bus_arrival.hour ? active_bus_arrival.index : -1;
+                    active: -1;
+                    //arrival.hour == active_bus_arrival.hour ? active_bus_arrival.index : -1;
                 }
             }
         }
