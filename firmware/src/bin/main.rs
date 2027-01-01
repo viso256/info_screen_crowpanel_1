@@ -202,6 +202,12 @@ async fn main(spawner: Spawner) -> ! {
                 let now = now_utc
                     .with_timezone(&display_config.timezone)
                     .naive_local();
+                if update_type == UpdateType::RefreshFromWifi {
+                    info_screen.minute_update(
+                        &mut framebuffer,
+                        last_update.expect("Should be available").datetime(),
+                    );
+                }
                 unsafe {
                     LAST_UPDATE_US = now_utc.timestamp_micros();
                 }
