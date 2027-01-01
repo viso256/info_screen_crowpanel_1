@@ -60,7 +60,7 @@ where
 
 pub fn generate_request(station_code: i32, route_group_number: i32) -> String {
     format!(
-        "https://data.lpp.si/api/station/timetable?station-code={}&previous-hours=1&next-hours=11&route-group-number={}",
+        "https://data.lpp.si/api/station/timetable?station-code={}&previous-hours=1&next-hours=24&route-group-number={}",
         station_code, route_group_number
     )
 }
